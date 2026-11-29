@@ -6,7 +6,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>CANAVAR İSTİLASI — BUILD v14.2 // PATRON GÜNCELLEMESİ</title>
+<title>CANAVAR İSTİLASI — BUILD v16 // YENİ MODELLER</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #1a2430; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; overscroll-behavior: none; touch-action: none; }
@@ -2163,241 +2163,290 @@ return g;
 function addSleeve(g,x,y,z,rx,rz){ g.add(boxMesh(0.062,0.30,0.075,MAT.sleeve,x,y,z,rx,0,rz||0)); g.add(boxMesh(0.066,0.020,0.079,MAT.glovePad,x,y+0.13,z-0.02,rx,0,rz||0)); }
 function dotMesh(g,x,y,z){ const m=new THREE.Mesh(new THREE.SphereGeometry(0.0032,6,6),MAT.sightDot); m.position.set(x,y,z); g.add(m); }
 function guardMesh(g,y,z,R,mat){ const m=new THREE.Mesh(new THREE.TorusGeometry(R,0.0040,8,20,Math.PI),mat); m.position.set(0,y,z); m.rotation.set(0,Math.PI/2,Math.PI); g.add(m); }
+// ============================================================
+// [v16] SILAH MODELI YARDIMCILARI — gercekci askeri aksanlar
+// ============================================================
+function railMesh(g,mat,len,y,z,w){ const n=Math.max(3,Math.round(len/0.013));
+  g.add(boxMesh(w||0.026,0.008,len,mat,0,y,z));
+  for(let i=0;i<n;i++){ g.add(boxMesh((w||0.026)*0.92,0.008,0.006,mat,0,y+0.007,z-len/2+0.007+i*(len-0.014)/(n-1))); } }
+function gripMesh(g,mat,x,y,z,rx,w,h,d){ const o=new THREE.Mesh(new THREE.BoxGeometry(w||0.030,h||0.092,d||0.046),mat);
+  o.position.set(x,y,z); o.rotation.x=rx||0.26; g.add(o);
+  for(let i=0;i<4;i++) g.add(boxMesh((w||0.030)*1.02,0.006,(d||0.046)*0.96,MAT.rubber,x,y-h*0.18+i*h*0.17,z));
+  return o; }
+function sightMesh(g,x,y,z,mat){ g.add(boxMesh(0.010,0.014,0.020,mat,x,y,z));
+  g.add(boxMesh(0.006,0.010,0.026,mat,x-0.011,y,z)); g.add(boxMesh(0.006,0.010,0.026,mat,x+0.011,y,z)); }
+function magMesh(g,mat,x,y,z,rx,w,h,d,m){ const o=new THREE.Mesh(new THREE.BoxGeometry(w||0.026,h||0.115,d||0.040),mat);
+  o.position.set(x,y,z); o.rotation.x=rx||0.20; g.add(o); return o; }
+
+// silah sirasi: revolver, shotgun, pistol, sniper, rpg, rifle, smg, minigun
+const WEAPONS_KEY_ORDER=['revolver','shotgun','pistol','sniper','rpg','rifle','smg','minigun'];
 function buildWeaponModels(){
 const models=[];
-{
-const g=new THREE.Group();
-g.add(ext([[-0.062,0.072],[0.100,0.072],[0.134,0.055],[0.138,0.010],[0.116,-0.026],[0.046,-0.026],[-0.008,-0.004],[-0.062,-0.004]],0.034,MAT.gold,0.006));
-const plate=ext([[0.018,0.058],[0.096,0.058],[0.102,0.014],[0.028,0.006]],0.004,MAT.goldPolish,0.002); plate.position.x=0.0196; g.add(plate);
-screwAt(g,0.0228,0.048,0.030,0.0046,MAT.goldDeep); screwAt(g,0.0228,0.020,0.088,0.0046,MAT.goldDeep); screwAt(g,0.0228,0.014,0.038,0.0038,MAT.goldDeep);
-g.add(turned([[0.0125,0],[0.0235,0.006],[0.0235,0.372],[0.0258,0.378],[0.0258,0.420],[0.0125,0.420],[0.0125,0]],26,MAT.gold,0,0.050,-0.090));
-g.add(turned([[0.0242,0],[0.0250,0.002],[0.0250,0.009],[0.0242,0.011]],26,MAT.goldDeep,0,0.050,-0.160));
-g.add(turned([[0.0242,0],[0.0250,0.002],[0.0250,0.009],[0.0242,0.011]],26,MAT.goldDeep,0,0.050,-0.430));
-g.add(turned([[0.010,0],[0.0180,0.008],[0.0180,0.360],[0.0155,0.380],[0.010,0.380]],20,MAT.gold,0,0.014,-0.090));
-g.add(boxMesh(0.030,0.036,0.350,MAT.gold,0,0.032,-0.260));
-g.add(cylMesh(0.0055,0.0055,0.32,10,MAT.steel,0,0.014,-0.260,Math.PI/2,0,0));
-g.add(turned([[0.0078,0],[0.0086,0.004],[0.0086,0.018],[0.0062,0.022]],14,MAT.steel,0,0.014,-0.450));
-knurlRing(g,0.0086,0.014,-0.460,8,0.012,MAT.darkSteel);
-g.add(boxMesh(0.016,0.008,0.420,MAT.goldPolish,0,0.0750,-0.300));
-for(let i=0;i<13;i++){ g.add(boxMesh(0.0168,0.0090,0.013,MAT.bore,0,0.0753,-0.118-i*0.031)); g.add(boxMesh(0.010,0.006,0.008,MAT.gold,0,0.0690,-0.130-i*0.031)); }
-const fs=ext([[-0.010,0.078],[0.010,0.078],[0.006,0.095],[-0.008,0.095]],0.008,MAT.darkSteel,0.001); fs.position.set(0,0,-0.496); g.add(fs);
-g.add(cylMesh(0.0024,0.0024,0.006,8,MAT.fiberRed,0,0.0905,-0.498,Math.PI/2,0,0));
-g.add(boxMesh(0.026,0.010,0.014,MAT.darkSteel,0,0.0810,0.100));
-g.add(boxMesh(0.007,0.012,0.015,MAT.darkSteel,-0.010,0.0860,0.100));
-g.add(boxMesh(0.007,0.012,0.015,MAT.darkSteel,0.010,0.0860,0.100));
-dotMesh(g,-0.010,0.0890,0.107); dotMesh(g,0.010,0.0890,0.107);
-const cylinderGroup=new THREE.Group(); cylinderGroup.position.set(0,0.036,0.018);
-cylinderGroup.add(turned([[0.010,0],[0.044,0.004],[0.044,0.090],[0.042,0.094],[0.010,0.094]],26,MAT.gold,0,0,0.047));
-cylinderGroup.add(cylMesh(0.0085,0.0085,0.106,10,MAT.steel,0,0,0,Math.PI/2,0,0));
-for(let i=0;i<6;i++){ const a=i/6*6.283, fa=a+Math.PI/6;
-cylinderGroup.add(boxMesh(0.010,0.020,0.062,MAT.goldDeep,Math.cos(fa)*0.0435,Math.sin(fa)*0.0435,0.002,0,0,fa));
-cylinderGroup.add(cylMesh(0.0084,0.0084,0.008,10,MAT.bore,Math.cos(a)*0.025,Math.sin(a)*0.025,-0.046,Math.PI/2,0,0));
-cylinderGroup.add(cylMesh(0.0090,0.0090,0.007,12,MAT.brass,Math.cos(a)*0.025,Math.sin(a)*0.025,0.047,Math.PI/2,0,0));
-const st=boxMesh(0.004,0.016,0.003,MAT.steel,Math.cos(a)*0.012,Math.sin(a)*0.012,0.053); st.rotation.z=a; cylinderGroup.add(st); }
-g.add(cylinderGroup);
-const hammerGroup=new THREE.Group(); hammerGroup.position.set(0,0.064,0.118);
-hammerGroup.add(ext([[-0.006,0],[0.010,0.004],[0.014,0.030],[0,0.034]],0.010,MAT.goldPolish,0.0015));
-hammerGroup.add(boxMesh(0.015,0.006,0.024,MAT.goldDeep,0,0.032,0.016,0.42,0,0));
-g.add(hammerGroup);
-g.add(boxMesh(0.007,0.028,0.008,MAT.steel,0,-0.014,0.048,-0.34,0,0));
-guardMesh(g,-0.026,0.068,0.034,MAT.gold);
-g.add(ext([[0.086,-0.010],[0.132,-0.010],[0.146,-0.046],[0.162,-0.132],[0.162,-0.156],[0.114,-0.156],[0.102,-0.118],[0.092,-0.062]],0.036,MAT.gold,0.005));
-g.add(ext([[0.090,-0.014],[0.130,-0.014],[0.144,-0.048],[0.159,-0.130],[0.159,-0.152],[0.117,-0.152],[0.105,-0.116],[0.095,-0.062]],0.043,walnutMat,0.006));
-g.add(ext([[0.098,-0.030],[0.128,-0.032],[0.148,-0.126],[0.120,-0.140],[0.108,-0.100]],0.0445,checkerMat,0.003));
-g.add(cylMesh(0.0128,0.0128,0.005,16,MAT.goldPolish,0.0248,-0.058,0.128,0,0,Math.PI/2));
-g.add(cylMesh(0.0128,0.0128,0.005,16,MAT.goldPolish,-0.0248,-0.058,0.128,0,0,Math.PI/2));
-g.add(ext([[0.112,-0.152],[0.162,-0.152],[0.162,-0.163],[0.114,-0.163]],0.044,MAT.goldPolish,0.003));
-const rh=makeHand(MAT.glove,false); rh.position.set(0.017,-0.052,0.130); rh.rotation.set(0.30,0,0.20); g.add(rh);
-const lh=makeHand(MAT.glove,true); lh.position.set(-0.027,-0.062,0.126); lh.rotation.set(0.25,0,-0.35); g.add(lh);
-addSleeve(g,0.05,-0.28,0.17,-1.0,0.25); addSleeve(g,-0.13,-0.30,0.13,-0.9,-0.4);
-g.userData={ cylinder:cylinderGroup, hammer:hammerGroup, muzzlePos:new THREE.Vector3(0,0.050,-0.512) };
-models.push(g);
+const V=1.0;
+
+// [v16] ELLE TUTUS: her silaha iki el (eldiven + kol). Model uzayinda; olceklenir.
+function addGripHands(g,rx,ry,rz,lx,ly,lz,rr,lr){
+  // [v16] eller AYRI grupta: olcek hesabina katilmaz (silah boyu saf kalsin)
+  const hg=new THREE.Group(); hg.userData.isHand=true; g.add(hg);
+  const rh=makeHand(MAT.glove,false); rh.position.set(rx,ry,rz); rh.rotation.set(rr[0],rr[1],rr[2]); hg.add(rh);
+  addSleeve(hg,rx-0.005,ry-0.145,rz+0.055,-0.30,0.10);
+  const lh=makeHand(MAT.glove,true); lh.position.set(lx,ly,lz); lh.rotation.set(lr[0],lr[1],lr[2]); hg.add(lh);
+  addSleeve(hg,lx+0.005,ly-0.130,lz+0.070,-0.26,-0.16);
 }
-{
-const g=new THREE.Group(); const shellRed=new THREE.MeshStandardMaterial({ color:0xa81c1c, roughness:0.55 });
-g.add(ext([[-0.140,0.048],[0.200,0.048],[0.212,0],[0.190,-0.046],[-0.140,-0.046]],0.050,MAT.blued,0.005));
-g.add(boxMesh(0.0025,0.026,0.090,MAT.bore,0.0288,0.018,-0.020));
-screwAt(g,0.0278,-0.030,0.070,0.0040,MAT.steel); screwAt(g,0.0278,-0.030,0.140,0.0040,MAT.steel);
-g.add(turned([[0.0100,0],[0.0155,0.006],[0.0155,0.510],[0.0172,0.516],[0.0172,0.530],[0.0100,0.530],[0.0100,0]],22,MAT.blued,0,0.056,-0.150));
-g.add(turned([[0.0100,0],[0.0128,0.004],[0.0128,0.410],[0.0144,0.416],[0.0144,0.440],[0.0100,0.440]],18,MAT.blued,0,0.021,-0.150));
-knurlRing(g,0.0146,0.021,-0.575,10,0.020,MAT.darkSteel);
-g.add(turned([[0.0190,0],[0.0200,0.004],[0.0200,0.300],[0.0190,0.304]],18,MAT.darkSteel,0,0.056,-0.300));
-for(let i=0;i<7;i++) g.add(boxMesh(0.042,0.0055,0.016,MAT.bore,0,0.0750,-0.320-i*0.040));
-g.add(boxMesh(0.0090,0.0055,0.510,MAT.blued,0,0.0750,-0.405));
-const bead=new THREE.Mesh(new THREE.SphereGeometry(0.0044,8,8),MAT.brass); bead.position.set(0,0.0812,-0.662); g.add(bead);
-const pump=new THREE.Group(); pump.position.set(0,0,-0.300);
-pump.add(turned([[0.020,0],[0.0280,0.014],[0.0292,0.040],[0.0292,0.130],[0.0280,0.156],[0.020,0.170]],20,woodMat,0,0.021,0.085));
-for(let i=0;i<8;i++) pump.add(turned([[0.0294,0],[0.0298,0.002],[0.0298,0.005],[0.0294,0.007]],20,MAT.dark,0,0.021,0.060-i*0.019));
+// ===== 1) .357 MAGNUM — gercek revolver: namlu, silindir, horoz, kabza =====
+{ const g=new THREE.Group();
+g.add(cylMesh(0.0255,0.0255,0.058,16,MAT.darkSteel,0,0.050,-0.058,Math.PI/2,0,0));   // frame on
+g.add(boxMesh(0.046,0.052,0.115,MAT.darkSteel,0,0.036,0.010));                        // govde (frame)
+g.add(cylMesh(0.0125,0.0125,0.195,16,MAT.blued,0,0.050,-0.150,Math.PI/2,0,0));       // NAMLU
+g.add(boxMesh(0.016,0.014,0.150,MAT.blued,0,0.031,-0.135));                          // namlu altI (ejector shroud)
+railMesh(g,MAT.blued,0.150,0.066,-0.140,0.020);                                      // ust ray
+g.add(cylMesh(0.0142,0.0142,0.030,16,MAT.darkSteel,0,0.050,-0.262,Math.PI/2,0,0));    // namlu agzI kalin
+// SILINDIR (6 hazne) — userData.cylinder
+const cylinder=new THREE.Group(); cylinder.position.set(0,0.050,0.006);
+cylinder.add(turned([[0.0300,0],[0.0320,0.004],[0.0320,0.054],[0.0300,0.058],[0.0300,0]],20,MAT.darkSteel,0,0,0.004));
+for(let i=0;i<6;i++){ const a=i/6*6.283;
+  cylinder.add(cylMesh(0.0092,0.0092,0.062,10,MAT.bore,Math.cos(a)*0.0195,Math.sin(a)*0.0195,0.004,Math.PI/2,0,0));
+  cylinder.add(boxMesh(0.004,0.010,0.020,MAT.blued,Math.cos(a)*0.0312,Math.sin(a)*0.0312,-0.018,0,0,a)); }
+g.add(cylinder);
+// horoz (hammer) — userData.hammer
+const hammer=new THREE.Group(); hammer.position.set(0,0.062,0.062);
+hammer.add(boxMesh(0.010,0.030,0.012,MAT.blued,0,0.012,0.004)); hammer.add(boxMesh(0.014,0.010,0.018,MAT.blued,0,0.026,0.010));
+g.add(hammer);
+gripMesh(g,MAT.walnut,0,-0.036,0.086,-0.28,0.032,0.108,0.048);                        // ahsap kabza
+g.add(boxMesh(0.010,0.014,0.030,MAT.steel,0,0.052,0.086,0.3,0,0));                    // arpacik
+sightMesh(g,0,0.075,-0.230,MAT.darkSteel);                                            // arka gez
+g.add(boxMesh(0.008,0.026,0.010,MAT.steel,0,0.010,0.068));                            // tetik
+guardMesh(g,0.004,0.052,0.024,MAT.steel);                                             // tetik korkulugu
+addGripHands(g, 0.010,-0.020,0.080, -0.012,-0.038,0.100, [0.34,0,0.16], [0.30,0,-0.34]);
+g.userData={ cylinder, hammer, muzzlePos:new THREE.Vector3(0,0.050,-0.280) };
+g.scale.setScalar(V); models.push(g); }
+
+// ===== 2) 12 GAUGE POMPALI — ahsap dipcik + pompa =====
+{ const g=new THREE.Group();
+g.add(boxMesh(0.048,0.070,0.190,MAT.darkSteel,0,0.026,0.010));                        // govde (reciever)
+g.add(cylMesh(0.0175,0.0175,0.400,16,MAT.blued,0,0.046,-0.170,Math.PI/2,0,0));        // NAMLU
+g.add(cylMesh(0.0155,0.0155,0.330,14,MAT.darkSteel,0,0.016,-0.140,Math.PI/2,0,0));    // sevpet (tube)
+g.add(cylMesh(0.0195,0.0195,0.028,16,MAT.darkSteel,0,0.046,-0.372,Math.PI/2,0,0));    // namlu agzI
+railMesh(g,MAT.darkSteel,0.090,0.062,-0.120,0.022);
+// POMPA — ileri geri hareket (userData.pump)
+const pump=new THREE.Group(); pump.position.set(0,0.014,-0.130);
+pump.add(cylMesh(0.0245,0.0245,0.130,14,MAT.walnut,0,0,0,Math.PI/2,0,0));
+for(let i=0;i<6;i++) pump.add(boxMesh(0.050,0.005,0.008,MAT.rubber,0,0,-0.052+i*0.021));
 g.add(pump);
-g.add(ext([[0.170,0.032],[0.360,0.026],[0.372,-0.068],[0.340,-0.092],[0.250,-0.050],[0.170,-0.030]],0.043,woodMat,0.007));
-g.add(ext([[0.090,-0.040],[0.150,-0.040],[0.172,-0.112],[0.120,-0.118]],0.039,woodMat,0.006));
-g.add(ext([[0.352,0.024],[0.372,0.022],[0.376,-0.070],[0.354,-0.086]],0.045,MAT.rubber,0.004));
-guardMesh(g,-0.046,0.040,0.030,MAT.blued);
-g.add(boxMesh(0.006,0.022,0.007,MAT.steel,0,-0.052,0.030,-0.30,0,0));
-g.add(boxMesh(0.010,0.052,0.115,MAT.dark,0.0305,0.020,0.060));
-for(let i=0;i<4;i++){ const zz=0.100-i*0.027;
-g.add(cylMesh(0.0092,0.0092,0.030,12,shellRed,0.0368,0.020,zz,0,0,Math.PI/2));
-g.add(cylMesh(0.0098,0.0098,0.009,12,MAT.brass,0.0368,0.020,zz+0.016,0,0,Math.PI/2)); }
-const rh=makeHand(MAT.glove,false); rh.position.set(0.015,-0.030,0.122); rh.rotation.set(0.30,0,0.20); g.add(rh);
-const lh=makeHand(MAT.glove,true); lh.position.set(-0.006,-0.006,-0.300); lh.rotation.set(0.10,0,-0.20); g.add(lh);
-addSleeve(g,0.06,-0.30,0.20,-1.0,0.25); addSleeve(g,-0.11,-0.32,-0.22,-1.2,-0.3);
-g.userData={ pump, pumpBaseZ:-0.300, muzzlePos:new THREE.Vector3(0,0.056,-0.682) };
-models.push(g);
-}
-{
-const g=new THREE.Group();
-g.add(ext([[-0.100,0.016],[0.095,0.016],[0.122,-0.125],[0.058,-0.125],[0.032,-0.022],[-0.020,-0.022],[-0.050,-0.012],[-0.100,-0.012]],0.030,MAT.polymer,0.005));
-g.add(boxMesh(0.0025,0.088,0.048,stippleMat,0.0165,-0.070,0.075,0.20,0,0));
-g.add(boxMesh(0.0025,0.088,0.048,stippleMat,-0.0165,-0.070,0.075,0.20,0,0));
-g.add(ext([[0.056,-0.122],[0.124,-0.122],[0.130,-0.138],[0.052,-0.138]],0.036,MAT.dark,0.003));
-guardMesh(g,-0.022,0.006,0.026,MAT.polymer);
-g.add(boxMesh(0.006,0.020,0.008,MAT.steel,0,-0.030,0.012,-0.30,0,0));
-for(let i=0;i<3;i++) g.add(boxMesh(0.030,0.0045,0.008,MAT.dark,0,-0.016,-0.055-i*0.014));
-g.add(boxMesh(0.028,0.026,0.050,MAT.dark,0,-0.030,-0.075));
-g.add(cylMesh(0.0090,0.0090,0.004,12,new THREE.MeshBasicMaterial({ color:0xfff2c0 }),0,-0.030,-0.101,Math.PI/2,0,0));
-const slide=new THREE.Group();
-slide.add(ext([[-0.120,-0.021],[0.120,-0.021],[0.120,0.014],[0.104,0.021],[-0.104,0.021],[-0.120,0.012]],0.034,MAT.blued,0.004));
-for(let i=0;i<7;i++) slide.add(boxMesh(0.0364,0.028,0.0026,MAT.dark,0,-0.001,0.107-i*0.0088,0,0,0.12));
-for(let i=0;i<5;i++) slide.add(boxMesh(0.0364,0.028,0.0026,MAT.dark,0,-0.001,-0.094+i*0.0088,0,0,-0.12));
-slide.add(boxMesh(0.0025,0.015,0.052,MAT.bore,0.0198,0.005,-0.004));
-slide.add(turned([[0.0060,0],[0.0090,0.002],[0.0090,0.020],[0.0060,0.022]],14,MAT.steel,0,0,-0.112));
-slide.add(boxMesh(0.011,0.006,0.013,MAT.bore,0,0.019,-0.098));
-slide.add(boxMesh(0.011,0.006,0.013,MAT.bore,0,0.019,-0.079));
-slide.add(boxMesh(0.005,0.011,0.012,MAT.darkSteel,0,0.026,-0.104));
-slide.add(boxMesh(0.006,0.010,0.010,MAT.darkSteel,-0.011,0.025,0.100));
-slide.add(boxMesh(0.006,0.010,0.010,MAT.darkSteel,0.011,0.025,0.100));
-dotMesh(slide,0,0.0325,-0.104); dotMesh(slide,-0.011,0.0315,0.105); dotMesh(slide,0.011,0.0315,0.105);
-slide.position.set(0,0.035,-0.050); g.add(slide);
-const rh=makeHand(MAT.glove,false); rh.position.set(0.015,-0.050,0.072); rh.rotation.set(0.25,0,0.20); g.add(rh);
-const lh=makeHand(MAT.glove,true); lh.position.set(-0.021,-0.054,0.067); lh.rotation.set(0.22,0,-0.30); g.add(lh);
-addSleeve(g,0.05,-0.30,0.14,-1.05,0.25); addSleeve(g,-0.11,-0.32,0.10,-1.0,-0.35);
-g.userData={ slide, slideBaseZ:-0.050, muzzlePos:new THREE.Vector3(0,0.035,-0.186) };
-models.push(g);
-}
-{
-const g=new THREE.Group();
-const olive=new THREE.MeshStandardMaterial({ color:0x46542e, roughness:0.76, metalness:0.14, envMap:studioEnv, envMapIntensity:0.6 });
-g.add(ext([[-0.200,0.060],[0.300,0.060],[0.300,-0.030],[-0.200,-0.030]],0.050,MAT.blued,0.006));
-for(let i=0;i<13;i++) g.add(boxMesh(0.030,0.0065,0.013,MAT.darkSteel,0,0.0655,-0.185+i*0.025));
-g.add(turned([[0.0125,0],[0.0220,0.010],[0.0210,0.200],[0.0184,0.640],[0.0176,0.880],[0.0125,0.880]],24,MAT.blued,0,0.045,-0.200));
-g.add(turned([[0.0150,0],[0.0295,0.006],[0.0295,0.100],[0.0255,0.110],[0.0150,0.110]],20,MAT.darkSteel,0,0.045,-1.020));
-for(let i=0;i<3;i++){ g.add(boxMesh(0.064,0.013,0.013,MAT.bore,0,0.045,-1.040-i*0.028)); g.add(boxMesh(0.013,0.064,0.013,MAT.bore,0,0.045,-1.040-i*0.028)); }
-g.add(ext([[-0.620,0.050],[-0.200,0.058],[-0.200,-0.040],[-0.600,-0.030]],0.050,olive,0.009));
-g.add(ext([[0.200,0.055],[0.430,0.040],[0.450,-0.090],[0.380,-0.130],[0.270,-0.050],[0.200,-0.030]],0.045,olive,0.008));
-g.add(ext([[0.250,0.062],[0.390,0.058],[0.392,0.082],[0.252,0.086]],0.040,olive,0.004));
-g.add(ext([[0.428,0.038],[0.452,0.034],[0.456,-0.092],[0.430,-0.104]],0.047,MAT.rubber,0.004));
-g.add(ext([[0.120,-0.030],[0.190,-0.030],[0.215,-0.130],[0.160,-0.140]],0.038,olive,0.006));
-g.add(boxMesh(0.042,0.092,0.072,MAT.dark,0,-0.076,0.020));
-for(const sx of [-1,1]) g.add(cylMesh(0.0065,0.0065,0.230,8,MAT.darkSteel,sx*0.034,-0.040,-0.520,Math.PI/2+sx*0.05,0,0));
-const scopeGroup=new THREE.Group();
-scopeGroup.add(turned([[0.024,0],[0.024,0.300]],20,MAT.darkSteel,0,0.125,0.050));
-scopeGroup.add(turned([[0.024,0],[0.026,0.010],[0.0335,0.040],[0.0335,0.062],[0.0305,0.066]],22,MAT.darkSteel,0,0.125,-0.230));
-scopeGroup.add(turned([[0.024,0],[0.026,0.008],[0.0305,0.030],[0.0305,0.050],[0.0275,0.054]],22,MAT.darkSteel,0,0.125,0.098));
-knurlRing(scopeGroup,0.0268,0.125,0.040,14,0.016,MAT.dark);
-const lensF=new THREE.Mesh(new THREE.CircleGeometry(0.0310,20),MAT.lens); lensF.position.set(0,0.125,-0.2965); lensF.rotation.y=Math.PI; scopeGroup.add(lensF);
-const lensR=new THREE.Mesh(new THREE.CircleGeometry(0.0276,20),MAT.lens); lensR.position.set(0,0.125,0.1525); scopeGroup.add(lensR);
-scopeGroup.add(cylMesh(0.0135,0.0145,0.026,14,MAT.darkSteel,0,0.152,-0.100));
-scopeGroup.add(cylMesh(0.0130,0.0140,0.024,14,MAT.darkSteel,0.034,0.125,-0.100,0,0,Math.PI/2));
-scopeGroup.add(boxMesh(0.056,0.052,0.030,MAT.dark,0,0.090,-0.180));
-scopeGroup.add(boxMesh(0.056,0.052,0.030,MAT.dark,0,0.090,-0.020));
-g.add(scopeGroup);
-const bolt=new THREE.Group(); bolt.position.set(0,0.045,0.100);
-bolt.add(turned([[0.011,0],[0.011,0.110]],14,MAT.steel,0,0,0.075));
-bolt.add(cylMesh(0.0065,0.0065,0.070,8,MAT.steel,0.040,-0.012,0.050,0,0,Math.PI/2));
-const knob=new THREE.Mesh(new THREE.SphereGeometry(0.0148,12,10),MAT.rubber); knob.position.set(0.079,-0.012,0.050); bolt.add(knob);
+// DIPCIK (stock)
+g.add(boxMesh(0.038,0.078,0.215,MAT.walnut,0,0.004,0.200,0.06,0,0));
+g.add(boxMesh(0.040,0.090,0.030,MAT.rubber,0,-0.006,0.310,0.06,0,0));                 // dipcik pedi
+gripMesh(g,MAT.walnut,0,-0.040,0.078,0.34,0.030,0.086,0.042);                         // kabza
+g.add(boxMesh(0.010,0.030,0.014,MAT.blued,0,-0.010,0.024));                           // tetik
+g.add(boxMesh(0.012,0.012,0.026,MAT.steel,0,0.062,-0.330));                           // boncuk arpacik
+addGripHands(g, 0.008,-0.026,0.070, -0.010,-0.036,-0.090, [0.34,0,0.16], [0.26,0,-0.30]);
+g.userData={ pump, pumpBaseZ:-0.130, muzzlePos:new THREE.Vector3(0,0.046,-0.386) };
+g.scale.setScalar(V); models.push(g); }
+
+// ===== 3) 9MM TAKTIK TABANCA — polimer govde, kayar (slide) =====
+{ const g=new THREE.Group();
+g.add(boxMesh(0.034,0.038,0.150,MAT.polymer,0,0.010,0.010));                          // polimer govde
+const slide=new THREE.Group(); slide.position.set(0,0.038,-0.055);
+slide.add(boxMesh(0.038,0.032,0.185,MAT.blued,0,0,0));
+slide.add(cylMesh(0.0110,0.0110,0.150,14,MAT.bore,0,0.000,0.014,Math.PI/2,0,0));       // ic namlu
+for(let i=0;i<5;i++) slide.add(boxMesh(0.040,0.020,0.004,MAT.blued,0,0.002,0.062+i*0.008)); // kayar tirnakI
+g.add(slide);
+g.add(cylMesh(0.0125,0.0125,0.022,14,MAT.darkSteel,0,0.038,-0.156,Math.PI/2,0,0));     // namlu uc
+sightMesh(g,0,0.058,-0.140,MAT.darkSteel);                                            // arpacik
+g.add(boxMesh(0.016,0.014,0.026,MAT.darkSteel,0,0.058,0.030));                        // arka gez
+gripMesh(g,MAT.polymer,0,-0.044,0.056,0.20,0.032,0.100,0.044);                         // polimer kabza
+magMesh(g,MAT.darkSteel,0,-0.058,0.058,0.20,0.026,0.090,0.036);                        // sarjor
+g.add(boxMesh(0.008,0.020,0.010,MAT.steel,0,-0.010,0.028));                            // tetik
+guardMesh(g,0.030,0.026,0.024,MAT.polymer);
+addGripHands(g, 0.008,-0.028,0.062, -0.020,-0.042,0.070, [0.30,0,0.18], [0.32,0,-0.40]);
+g.userData={ slide, slideBaseZ:-0.055, muzzlePos:new THREE.Vector3(0,0.038,-0.170) };
+g.scale.setScalar(V); models.push(g); }
+
+// ===== 4) .50 BMG KESKIN NISANCI — namlu freni, buyuk durbun, ayakli dipcik =====
+{ const g=new THREE.Group();
+g.add(boxMesh(0.052,0.062,0.260,MAT.blued,0,0.020,0.020));                            // govde
+g.add(cylMesh(0.0215,0.0215,0.780,16,MAT.blued,0,0.044,-0.400,Math.PI/2,0,0));        // AGIR NAMLU
+// namlu freni (baffle'li)
+const brake=new THREE.Group(); brake.position.set(0,0.044,-0.795);
+brake.add(cylMesh(0.0265,0.0265,0.070,16,MAT.darkSteel,0,0,0,Math.PI/2,0,0));
+for(let i=0;i<3;i++) brake.add(boxMesh(0.058,0.008,0.010,MAT.darkSteel,0,0,-0.026+i*0.024));
+g.add(brake);
+railMesh(g,MAT.blued,0.300,0.058,-0.100,0.028);
+// DURBUN
+const sc=new THREE.Group(); sc.position.set(0,0.086,-0.060);
+sc.add(cylMesh(0.0215,0.0215,0.250,16,MAT.darkSteel,0,0,0,Math.PI/2,0,0));
+sc.add(cylMesh(0.0290,0.0250,0.055,16,MAT.blued,0,0,-0.140,Math.PI/2,0,0));           // on mercek
+sc.add(cylMesh(0.0235,0.0215,0.045,16,MAT.blued,0,0,0.145,Math.PI/2,0,0));            // arka mercek
+sc.add(cylMesh(0.0262,0.0262,0.020,16,MAT.rubber,0,0,-0.155,Math.PI/2,0,0));
+for(const s of [-1,1]) sc.add(boxMesh(0.010,0.030,0.020,MAT.darkSteel,s*0.021,0.020,0)); // kulaklar
+g.add(sc);
+for(const z of [-0.130,0.120]) g.add(boxMesh(0.028,0.030,0.022,MAT.darkSteel,0,0.060,z)); // durbun ayagI
+// BOLT — userData.bolt
+const bolt=new THREE.Group(); bolt.position.set(0.030,0.030,0.130);
+bolt.add(cylMesh(0.0078,0.0078,0.070,10,MAT.steel,0,0,0,0,0,0));
+bolt.add(cylMesh(0.0110,0.0110,0.014,10,MAT.steel,0.026,0,0.028,Math.PI/2,0,0));       // kol
+const bk=new THREE.Mesh(new THREE.SphereGeometry(0.0135,10,8),MAT.steel); bk.position.set(0.042,0,0.028); bolt.add(bk);
 g.add(bolt);
-const rh=makeHand(MAT.glove,false); rh.position.set(0.015,-0.077,0.167); rh.rotation.set(0.30,0,0.20); g.add(rh);
-const lh=makeHand(MAT.glove,true); lh.position.set(-0.006,-0.022,-0.380); lh.rotation.set(0.12,0,-0.20); g.add(lh);
-addSleeve(g,0.06,-0.30,0.24,-1.0,0.25); addSleeve(g,-0.11,-0.32,-0.30,-1.2,-0.3);
-g.userData={ bolt, boltBaseZ:0.100, muzzlePos:new THREE.Vector3(0,0.045,-1.132) };
-models.push(g);
-}
-{
-const g=new THREE.Group();
-const olive=new THREE.MeshStandardMaterial({ color:0x4a5830, metalness:0.45, roughness:0.48, envMap:studioEnv, envMapIntensity:0.9 });
-g.add(turned([[0.032,0],[0.032,0.800]],20,olive,0,0.050,0.250));
-g.add(turned([[0.032,0],[0.036,0.020],[0.051,0.110],[0.048,0.120]],20,MAT.darkSteel,0,0.050,0.370));
-g.add(turned([[0.052,0],[0.057,0.006],[0.057,0.034],[0.052,0.040]],18,MAT.rubber,0,0.050,0.410));
-g.add(turned([[0.034,0],[0.0445,0.012],[0.0445,0.188],[0.034,0.200]],20,woodMat,0,0.050,-0.040));
-g.add(turned([[0.034,0],[0.0445,0.010],[0.0445,0.130],[0.034,0.140]],20,woodMat,0,0.050,0.130));
-g.add(ext([[0,0.012],[0.060,0.012],[0.085,-0.090],[0.030,-0.095]],0.034,woodMat,0.006));
-g.add(ext([[-0.200,0.012],[-0.140,0.012],[-0.135,-0.080],[-0.190,-0.085]],0.030,woodMat,0.006));
-guardMesh(g,-0.010,-0.030,0.030,MAT.darkSteel);
-g.add(boxMesh(0.014,0.062,0.032,MAT.darkSteel,0,0.100,0.080));
-g.add(boxMesh(0.007,0.032,0.012,MAT.darkSteel,0,0.106,-0.450));
-dotMesh(g,0,0.124,-0.450);
-g.add(turned([[0.019,0],[0.0215,0.008],[0.0215,0.092],[0.019,0.100]],18,MAT.darkSteel,-0.048,0.100,0));
-const opticLens=new THREE.Mesh(new THREE.CircleGeometry(0.0180,16),MAT.lens); opticLens.position.set(-0.048,0.100,0.0015); g.add(opticLens);
-const wh=new THREE.Group();
-wh.add(turned([[0.030,0],[0.053,0.030],[0.053,0.170],[0.041,0.200]],20,olive,0,0.050,-0.550));
-const nose=new THREE.Mesh(new THREE.ConeGeometry(0.053,0.170,20),olive); nose.position.set(0,0.050,-0.835); nose.rotation.x=-Math.PI/2; wh.add(nose);
-wh.add(turned([[0.0535,0],[0.0555,0.003],[0.0555,0.017],[0.0535,0.020]],20,new THREE.MeshStandardMaterial({ color:0xd9541a, roughness:0.5 }),0,0.050,-0.730));
-wh.add(cylMesh(0.030,0.030,0.120,14,MAT.darkSteel,0,0.050,-0.500,Math.PI/2,0,0));
-for(let k=0;k<4;k++){ const f=boxMesh(0.005,0.105,0.085,MAT.darkSteel,0,0.050,-0.470); f.rotation.z=k*Math.PI/2; wh.add(f); }
-g.add(wh);
-const rh=makeHand(MAT.glove,false); rh.position.set(0.015,-0.042,0.052); rh.rotation.set(0.30,0,0.20); g.add(rh);
-const lh=makeHand(MAT.glove,true); lh.position.set(-0.006,-0.037,-0.165); lh.rotation.set(0.10,0,-0.20); g.add(lh);
-addSleeve(g,0.06,-0.30,0.12,-1.0,0.25); addSleeve(g,-0.11,-0.32,-0.20,-1.2,-0.3);
-g.userData={ warhead:wh, muzzlePos:new THREE.Vector3(0,0.050,-0.960) };
-models.push(g);
-}
-// === AK-74 SALDIRI TÜFEĞİ ===
+g.add(boxMesh(0.040,0.088,0.230,MAT.polymer,0,-0.006,0.235,0.05,0,0));                // dipcik
+g.add(boxMesh(0.042,0.098,0.030,MAT.rubber,0,-0.016,0.352,0.05,0,0));
+g.add(boxMesh(0.034,0.030,0.060,MAT.polymer,0,0.062,0.180));                          // yanak dayama
+gripMesh(g,MAT.polymer,0,-0.042,0.070,0.30,0.030,0.088,0.044);
+magMesh(g,MAT.darkSteel,0,-0.052,0.020,0.10,0.030,0.075,0.048);
+g.add(boxMesh(0.008,0.024,0.012,MAT.steel,0,-0.008,0.036));                           // tetik
+// ayaklar (bipod) — katli
+for(const s of [-1,1]) g.add(cylMesh(0.0055,0.0055,0.150,8,MAT.darkSteel,s*0.026,-0.070,-0.330,0.30,0,s*0.22));
+addGripHands(g, 0.008,-0.030,0.062, -0.010,-0.040,-0.180, [0.32,0,0.16], [0.24,0,-0.28]);
+g.userData={ bolt, boltBaseZ:0.130, muzzlePos:new THREE.Vector3(0,0.044,-0.830) };
+g.scale.setScalar(V); models.push(g); }
+
+// ===== 5) RPG-7 — genis haznI, konik harp basligi, venturi =====
 { const g=new THREE.Group();
-g.add(boxMesh(0.044,0.056,0.26,MAT.darkSteel,0,0.018,-0.03));
-g.add(boxMesh(0.040,0.020,0.25,MAT.steel,0,0.050,-0.03));
-g.add(cylMesh(0.010,0.010,0.36,12,MAT.blued,0,0.028,-0.34,Math.PI/2,0,0));
-g.add(cylMesh(0.016,0.016,0.045,10,MAT.darkSteel,0,0.028,-0.52,Math.PI/2,0,0));
-g.add(cylMesh(0.007,0.007,0.20,10,MAT.steel,0,0.055,-0.27,Math.PI/2,0,0));
-g.add(boxMesh(0.034,0.042,0.15,walnutMat,0,0.016,-0.22));
-g.add(boxMesh(0.030,0.085,0.040,walnutMat,0,-0.052,0.055,0.34,0,0));
-g.add(boxMesh(0.028,0.055,0.15,walnutMat,0,0.004,0.16));
-for(let i=0;i<4;i++) g.add(boxMesh(0.026,0.044,0.050,MAT.blued,0,-0.048-i*0.028,0.00+i*0.018,-0.5-i*0.14,0,0));
-g.add(boxMesh(0.010,0.024,0.012,MAT.darkSteel,0,0.072,-0.16));
-g.add(boxMesh(0.010,0.024,0.012,MAT.darkSteel,0,0.072,-0.46));
-const slide=boxMesh(0.018,0.014,0.05,MAT.steel,0,0.062,0.00); g.add(slide);
-g.userData={ slide, slideBaseZ:0.00, muzzlePos:new THREE.Vector3(0,0.028,-0.54) };
-models.push(g); }
-// === MP5 HAFİF MAKİNELİ ===
+g.add(cylMesh(0.0215,0.0215,0.640,16,MAT.darkSteel,0,0.038,-0.150,Math.PI/2,0,0));    // ana boru
+g.add(cylMesh(0.0300,0.0230,0.130,16,MAT.darkSteel,0,0.038,0.205,Math.PI/2,0,0));     // arka venturi (genisleyen)
+g.add(cylMesh(0.0230,0.0190,0.055,16,MAT.blued,0,0.038,0.285,Math.PI/2,0,0));         // arka agIz
+// HARp BASLIGI (warhead) — konik
+const warhead=new THREE.Group(); warhead.position.set(0,0.038,-0.470);
+warhead.add(cylMesh(0.0420,0.0330,0.200,16,MAT.darkSteel,0,0,-0.020,Math.PI/2,0,0));
+warhead.add(cylMesh(0.0330,0.0110,0.095,16,MAT.blued,0,0,-0.168,Math.PI/2,0,0));      // konik uC
+warhead.add(cylMesh(0.0108,0.0108,0.020,10,MAT.steel,0,0,-0.222,Math.PI/2,0,0));
+g.add(warhead);
+// isi kalkanI (heat shield)
+for(let i=0;i<4;i++) g.add(cylMesh(0.0232,0.0232,0.008,16,MAT.blued,0,0.038,0.030+i*0.040,Math.PI/2,0,0));
+g.add(boxMesh(0.020,0.052,0.120,MAT.darkSteel,0,0.078,-0.180));                       // ust ray/govde
+gripMesh(g,MAT.walnut,0,-0.048,-0.010,0.16,0.032,0.100,0.046);                        // tabanca kabzasi
+g.add(boxMesh(0.024,0.040,0.036,MAT.darkSteel,0,-0.010,0.070));                       // tetik blogu
+g.add(boxMesh(0.008,0.024,0.012,MAT.steel,0,-0.030,0.040));                           // tetik
+gripMesh(g,MAT.polymer,0,-0.052,-0.170,0.10,0.030,0.086,0.040);                       // on kabza
+// OPTIK (PGO-7 tarzi) — yanda
+g.add(cylMesh(0.0140,0.0140,0.180,12,MAT.darkSteel,0.052,0.070,-0.120,Math.PI/2,0,0));
+g.add(boxMesh(0.014,0.030,0.020,MAT.darkSteel,0.040,0.052,-0.120));
+sightMesh(g,0,0.104,-0.400,MAT.darkSteel);
+addGripHands(g, 0.008,-0.034,0.000, -0.012,-0.040,-0.160, [0.30,0,0.16], [0.26,0,-0.30]);
+g.userData={ warhead, muzzlePos:new THREE.Vector3(0,0.038,-0.500) };
+g.scale.setScalar(V); models.push(g); }
+
+// ===== 6) AK-74 — ahsap/koyu polimer, sarjor, gaz borusu =====
 { const g=new THREE.Group();
-g.add(boxMesh(0.040,0.050,0.20,MAT.darkSteel,0,0.015,-0.02));
-g.add(cylMesh(0.012,0.012,0.20,12,MAT.blued,0,0.025,-0.20,Math.PI/2,0,0));
-g.add(cylMesh(0.007,0.007,0.06,10,MAT.darkSteel,0,0.025,-0.31,Math.PI/2,0,0));
-g.add(boxMesh(0.028,0.075,0.036,MAT.darkSteel,0,-0.045,0.045,0.30,0,0));
-g.add(boxMesh(0.024,0.058,0.030,MAT.darkSteel,0,-0.034,-0.13,0.12,0,0));
-g.add(boxMesh(0.022,0.13,0.034,MAT.steel,0,-0.078,-0.01,0.05,0,0));
-g.add(cylMesh(0.006,0.006,0.16,8,MAT.steel,0,0.020,0.15,Math.PI/2,0,0));
-g.add(boxMesh(0.032,0.042,0.022,MAT.darkSteel,0,0.012,0.23));
-g.add(cylMesh(0.016,0.016,0.012,10,MAT.darkSteel,0,0.055,-0.20,Math.PI/2,0,0));
-const slide=boxMesh(0.016,0.012,0.04,MAT.steel,0.022,0.035,-0.04); g.add(slide);
-g.userData={ slide, slideBaseZ:-0.04, muzzlePos:new THREE.Vector3(0,0.025,-0.345) };
-models.push(g); }
-// === M134 MİNİGUN (dönen namlu) ===
+g.add(boxMesh(0.042,0.062,0.220,MAT.blued,0,0.020,0.010));                            // govde
+g.add(cylMesh(0.0112,0.0112,0.430,14,MAT.blued,0,0.046,-0.230,Math.PI/2,0,0));        // NAMLU
+g.add(cylMesh(0.0135,0.0135,0.070,14,MAT.darkSteel,0,0.046,-0.455,Math.PI/2,0,0));    // namlu freni
+g.add(cylMesh(0.0092,0.0092,0.300,12,MAT.darkSteel,0,0.062,-0.180,Math.PI/2,0,0));    // gaz borusu
+g.add(boxMesh(0.030,0.026,0.150,MAT.walnut,0,0.014,-0.150));                          // el kundagi (ahsap)
+railMesh(g,MAT.darkSteel,0.120,0.058,-0.120,0.024);
+gripMesh(g,MAT.walnut,0,-0.044,0.052,0.24,0.032,0.100,0.046);                         // kabza
+g.add(boxMesh(0.036,0.062,0.190,MAT.walnut,0,0.004,0.215,0.04,0,0));                  // dipcik
+g.add(boxMesh(0.038,0.072,0.026,MAT.rubber,0,-0.006,0.312,0.04,0,0));
+magMesh(g,MAT.walnut,0,-0.040,0.006,0.42,0.030,0.130,0.042);                          // SARJOR (kivrik)
+g.add(boxMesh(0.010,0.024,0.012,MAT.steel,0,-0.008,0.032));                           // tetik
+guardMesh(g,0.026,0.034,0.026,MAT.steel);
+sightMesh(g,0,0.070,-0.430,MAT.darkSteel);
+addGripHands(g, 0.008,-0.028,0.058, -0.010,-0.036,-0.150, [0.32,0,0.16], [0.26,0,-0.30]);
+g.userData={ slide:null, muzzlePos:new THREE.Vector3(0,0.046,-0.494) };
+g.scale.setScalar(V); models.push(g); }
+
+// ===== 7) MP5 — namlu kundagi, halkali arpacik, kavisli sarjor =====
 { const g=new THREE.Group();
-g.add(boxMesh(0.090,0.090,0.18,MAT.darkSteel,0,0.0,0.03));
-g.add(cylMesh(0.052,0.052,0.10,14,MAT.steel,0,0.0,-0.09,Math.PI/2,0,0));
-const barrels=new THREE.Group(); barrels.position.set(0,0,-0.12);
-for(let i=0;i<6;i++){ const a=i/6*6.283; barrels.add(cylMesh(0.010,0.010,0.44,8,MAT.blued,Math.cos(a)*0.032,Math.sin(a)*0.032,-0.22,Math.PI/2,0,0)); }
-barrels.add(cylMesh(0.036,0.036,0.03,12,MAT.darkSteel,0,0,-0.44,Math.PI/2,0,0));
+g.add(cylMesh(0.0245,0.0245,0.230,16,MAT.darkSteel,0,0.024,0.020,Math.PI/2,0,0));     // yuvarlak govde
+g.add(boxMesh(0.030,0.040,0.150,MAT.polymer,0,0.000,0.010));                          // alt govde
+g.add(cylMesh(0.0098,0.0098,0.200,12,MAT.blued,0,0.026,-0.210,Math.PI/2,0,0));        // NAMLU
+g.add(cylMesh(0.0165,0.0165,0.110,14,MAT.darkSteel,0,0.026,-0.160,Math.PI/2,0,0));    // namlu kundagi (shroud)
+for(let i=0;i<7;i++) g.add(boxMesh(0.034,0.006,0.008,MAT.darkSteel,0,0.042,-0.114-i*0.014)); // delikler
+g.add(cylMesh(0.0140,0.0140,0.026,14,MAT.blued,0,0.026,-0.305,Math.PI/2,0,0));        // agIz
+// halkali arpacik (MP5 ikonu)
+const _ring=new THREE.Mesh(new THREE.TorusGeometry(0.0110,0.0028,8,18),MAT.steel);
+_ring.position.set(0,0.062,-0.240); _ring.rotation.y=Math.PI/2; g.add(_ring);
+railMesh(g,MAT.darkSteel,0.110,0.050,0.010,0.022);
+const slide=new THREE.Group(); slide.position.set(0,0.048,-0.030);
+slide.add(boxMesh(0.020,0.010,0.150,MAT.blued,0,0,0)); g.add(slide);                   // sarjor yuvasi kapagi
+gripMesh(g,MAT.polymer,0,-0.046,0.070,0.26,0.031,0.094,0.044);
+magMesh(g,MAT.darkSteel,0,-0.052,-0.055,0.16,0.026,0.120,0.040);                      // kavisli sarjor
+g.add(boxMesh(0.036,0.058,0.170,MAT.polymer,0,-0.002,0.190,0.03,0,0));                // katlanIr dipcik
+g.add(boxMesh(0.008,0.024,0.012,MAT.steel,0,-0.010,0.040));
+addGripHands(g, 0.008,-0.030,0.070, -0.010,-0.038,-0.040, [0.32,0,0.16], [0.28,0,-0.30]);
+g.userData={ slide, slideBaseZ:-0.030, muzzlePos:new THREE.Vector3(0,0.026,-0.318) };
+g.scale.setScalar(V); models.push(g); }
+
+// ===== 8) M134 MINIGUN — donen namlu demeti, zincir besleyici =====
+{ const g=new THREE.Group();
+g.add(boxMesh(0.086,0.086,0.170,MAT.darkSteel,0,0.000,0.040));                        // govde
+g.add(cylMesh(0.0500,0.0500,0.090,16,MAT.blued,0,0.000,-0.075,Math.PI/2,0,0));        // on kapak
+g.add(cylMesh(0.0540,0.0540,0.030,16,MAT.darkSteel,0,0.000,-0.030,Math.PI/2,0,0));
+// NAMLU DEMETI (6) — userData.cylinder
+const barrels=new THREE.Group(); barrels.position.set(0,0,-0.115);
+for(let i=0;i<6;i++){ const a=i/6*6.283;
+  barrels.add(cylMesh(0.0092,0.0092,0.430,10,MAT.blued,Math.cos(a)*0.030,Math.sin(a)*0.030,-0.215,Math.PI/2,0,0));
+  barrels.add(cylMesh(0.0110,0.0110,0.020,10,MAT.darkSteel,Math.cos(a)*0.030,Math.sin(a)*0.030,-0.420,Math.PI/2,0,0)); }
+barrels.add(cylMesh(0.0395,0.0395,0.032,16,MAT.darkSteel,0,0,-0.392,Math.PI/2,0,0));  // on halka
+barrels.add(cylMesh(0.0395,0.0395,0.026,16,MAT.darkSteel,0,0,-0.070,Math.PI/2,0,0));  // arka halka
 g.add(barrels);
-g.add(boxMesh(0.034,0.095,0.046,MAT.darkSteel,0,-0.080,0.10,0.30,0,0));
-g.add(boxMesh(0.045,0.030,0.040,MAT.darkSteel,0,-0.020,0.12,0.30,0,0));
-g.add(boxMesh(0.11,0.11,0.09,MAT.steel,0.0,-0.065,0.14));
-g.userData={ cylinder:barrels, muzzlePos:new THREE.Vector3(0,0,-0.46) };
-models.push(g); }
-models.forEach(m=>{
+// ZINCIR BESLEYICI (ammo feed)
+const feed=new THREE.Group(); feed.position.set(0.052,-0.030,0.030);
+feed.add(boxMesh(0.036,0.052,0.100,MAT.darkSteel,0,0,0));
+for(let i=0;i<5;i++) feed.add(boxMesh(0.016,0.014,0.016,MAT.brass,0.026,0.020-i*0.020,0));
+g.add(feed);
+gripMesh(g,MAT.polymer,0,-0.078,0.108,0.30,0.034,0.096,0.048);                        // kabza
+g.add(boxMesh(0.036,0.028,0.056,MAT.darkSteel,0,-0.046,0.130));                       // tetik blogu
+g.add(boxMesh(0.052,0.030,0.070,MAT.darkSteel,0,-0.062,0.198));                       // destek kolu
+railMesh(g,MAT.darkSteel,0.120,0.056,0.020,0.026);
+addGripHands(g, 0.008,-0.052,0.108, -0.014,-0.060,0.032, [0.30,0,0.16], [0.24,0,-0.34]);
+g.userData={ cylinder:barrels, muzzlePos:new THREE.Vector3(0,0,-0.455) };
+g.scale.setScalar(V); models.push(g); }
+
+// ============================================================
+// [v16] OTOMATIK OLCEK: yeni model eskisiyle AYNI ekran boyutuna oturur.
+// Tasarim koordinatlarini elle tutturmak yerine sinir kutusundan olceklIyoruz;
+// boylece silahin ekrandaki yeri/boyu DEGISMEZ (oynanis hissi ayni kalir).
+// ============================================================
+const FIT={
+  revolver:{len:0.961,maxZ:0.32}, shotgun:{len:1.192,maxZ:0.38}, pistol:{len:0.607,maxZ:0.29},
+  sniper:{len:1.722,maxZ:0.46},   rpg:{len:1.500,maxZ:0.41},     rifle:{len:0.905,maxZ:0.24},
+  smg:{len:0.716,maxZ:0.24},      minigun:{len:0.775,maxZ:0.19}
+};
+// ============================================================
+// [v16] KOK/IC IKILISI
+// Oyun her karede kok grubun position/rotation/scale'unu YAZIYOR
+// (sallanma, tepme, aim gecisi). Bu yuzden kalici donusumumuzu kok
+// gruba koyamayiz -> ic gruba koyuyoruz. Animasyonlar (slide, pump,
+// bolt, cylinder, hammer) ESKI KONUMLARINI korur; sadece kok tasinir.
+// ============================================================
+models.forEach((m,i)=>{
+const f=FIT[WEAPONS_KEY_ORDER[i]]||{len:1.0,maxZ:0.25};
+const inner=m;                                    // tasarim modeli (ic)
+const root=new THREE.Group();
+// elleri olcumden cikar (silah boyu saf kalsin)
+const _hands=[]; m.children.forEach(c=>{ if(c.userData&&c.userData.isHand) _hands.push(c); });
+_hands.forEach(h=>m.remove(h));
+m.scale.setScalar(1); m.position.set(0,0,0); m.rotation.set(0,0,0); m.updateMatrixWorld(true);
+const bb=new THREE.Box3().setFromObject(m), sz=bb.getSize(new THREE.Vector3());
+const k=f.len/Math.max(0.0001,sz.z);
+const offY=-((bb.min.y+bb.max.y)/2)*k, offZ=f.maxZ-bb.max.z*k;
+inner.scale.setScalar(k); inner.position.set(0,offY,offZ);
+_hands.forEach(h=>m.add(h));
+root.add(inner);
+root.userData={ inner, k, offY, offZ };
+// namlu ucu: olcekli sinir kutusunun on yuzu
+const muz=new THREE.Vector3(0, (bb.min.y+sz.y*0.52)*k+offY, bb.min.z*k+offZ);
+root.userData.muzzlePos=muz;
 const flash=new THREE.Mesh(new THREE.ConeGeometry(0.075,0.26,8), new THREE.MeshBasicMaterial({ color:0xffd452, transparent:true, opacity:0 }));
-flash.rotation.x=-Math.PI/2; flash.position.copy(m.userData.muzzlePos); m.add(flash);
+flash.rotation.x=-Math.PI/2; flash.position.copy(muz); root.add(flash);
 const star=new THREE.Mesh(new THREE.PlaneGeometry(0.30,0.30), new THREE.MeshBasicMaterial({ color:0xfff0b0, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide }));
-star.position.copy(m.userData.muzzlePos); m.add(star);
-m.userData.flash=flash; m.userData.flashStar=star; m.userData.slideKick=0; m.userData.cylSpinTarget=0; m.userData.bloodBits=[];
-m.visible=false; weaponRig.add(m);
+star.position.copy(muz); root.add(star);
+root.userData.flash=flash; root.userData.flashStar=star; root.userData.slideKick=0; root.userData.cylSpinTarget=0; root.userData.bloodBits=[];
+// animasyon parcalarini kok uzerinden erisilebilir yap (mevcut kod wm.userData.X kullaniyor)
+for(const key of ['slide','pump','bolt','cylinder','hammer','warhead']) if(inner.userData[key]) root.userData[key]=inner.userData[key];
+if(inner.userData.slideBaseZ!==undefined) root.userData.slideBaseZ=inner.userData.slideBaseZ*k+offZ;
+if(inner.userData.pumpBaseZ!==undefined)  root.userData.pumpBaseZ=inner.userData.pumpBaseZ*k+offZ;
+if(inner.userData.boltBaseZ!==undefined)  root.userData.boltBaseZ=inner.userData.boltBaseZ*k+offZ;
+root.userData.cylSpinTarget=0;
+root.visible=false; weaponRig.add(root);
+models[i]=root;
 });
 return models;
 }
 const weaponRig=new THREE.Group(); camera.add(weaponRig);
 // [YENİ] .357 MAGNUM gerçek güç + delici mermi; tabanca belirgin şekilde güçlendirildi
 const WEAPONS=[
-{ key:'revolver', name:'.357 MAGNUM · ALTIN PYTHON', tag:'215 HASAR · DELİCİ · 2 HEDEF',
+{ key:'revolver', name:'.357 MAGNUM · ÇELİK', tag:'215 HASAR · DELİCİ · 2 HEDEF',
 damage:215, pellets:1, pierce:1, fireRate:0.42, mag:6, maxMag:6, reserve:72, reloadTime:1.8, range:250, spread:0.012, adsSpread:0.0014, adsFov:52,
 feel:{ kick:0.40,flip:0.56,roll:0.14,camUp:0.150,camSide:0.036,push:0.085,shake:1.05,fov:2.8,mass:1.25,recover:0.70,bloom:26,mech:'hammer' },
 auto:false, dismemberMult:2.60, impulsePower:26.0, inspectDist:0.46, owned:true, price:0, fullReserve:72, hipPos:new THREE.Vector3(0.26,-0.25,-0.50), adsPos:new THREE.Vector3(0,-0.086,-0.46) },
@@ -2551,155 +2600,161 @@ skinBase:'#5e5a58', skinMottle:'#726c68', vein:'#2a2422', clothBase:'#1f2833', c
 const ZCACHE={};
 function zombieGeo(T){
 if(ZCACHE[T.id]) return ZCACHE[T.id];
-const B=T.bulk, mut=T.kind==='mutant'||T.kind==='apex';
+const B=T.bulk, mut=(T.kind==='mutant'||T.kind==='apex'), tit=T.titan, lord=T.lord;
 const mk=()=>({ skin:[], cloth:[], bone:[], dark:[], eye:[], metal:[] });
 const fin=b=>{ const o={}; for(const k in b) if(b[k].length) o[k]=mergeStatic(b[k]); return o; };
-// yumusak lathe profili: [[yaricap,y],...] -> kas govdesi
-// [v14.4] POLIGON BUTCESI: detay kureler icin dusuk cozunurluk (216 -> 80 ucgen)
 const SPH=(typeof ZSPH_LO!=='undefined')?ZSPH_LO:new THREE.SphereGeometry(1,8,6);
 const lathe=(pts,seg)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(Math.max(0.0015,p[0]),p[1])),seg||14);
 const P={};
-// ============ [v14.4] GERCEKCI INSAN ANATOMISI ============
-// Tum pivot noktalari ve parca adlari DEGISMEDI (gore baglantilari korunur)
+// ============================================================
+// [v16] CANAVAR ISTILASI · YENI MODELLER
+// Tasarim dili: "yanlis anatomi" — deriden tasan kemik, asiri uzun
+// parmaklar, iki sira dis, ici bos goz cukuru, curumus deri.
+// PIVOT NOKTALARI ve PARCA ADLARI [v14.4] ile AYNI: ragdoll,
+// kopma ve animasyon baglantilari hic degismez.
+// ============================================================
 
-// ===== LEĞEN (pelvis) — pivot: govde merkezi =====
+// ===== LEFEN — ince, kemikli, kalca kemikleri deriden tasar =====
 { const b=mk();
-gAdd(b.skin,lathe([[0.001,0.112],[0.098,0.104],[0.142,0.070],[0.158,0.020],[0.160,-0.030],[0.148,-0.078],[0.112,-0.118],[0.055,-0.142],[0.001,-0.152]],11),[0,0,0]);
-for(const s of [-1,1]){ gAdd(b.skin,SPH,[s*0.078,-0.062,-0.080],null,[0.086,0.080,0.072]); // kalca kaslari
-  gAdd(b.skin,SPH,[s*0.132,0.028,0.006],null,[0.044,0.062,0.070]); }              // kalca kemigi
-gAdd(b.skin,SPH,[0,-0.100,0.024],null,[0.072,0.058,0.066]);                        // kasik
-gAdd(b.skin,SPH,[0,0.048,0.034],null,[0.128,0.080,0.096]);                         // alt karın
-// pantolon (kumaş)
-gAdd(b.cloth,lathe([[0.001,0.120],[0.108,0.114],[0.148,0.074],[0.160,0.022],[0.158,-0.030],[0.144,-0.078],[0.112,-0.116]],11),[0,0,0]);
-// kemer
-gAdd(b.cloth,lathe([[0.166,0.034],[0.168,0.010],[0.164,-0.018]],11),[0,0.002,0]);
-gAdd(b.metal,ZU.box,[0,0.006,0.158],null,[0.040,0.030,0.016]);                         // toka
-gAdd(b.metal,ZU.box,[0.034,0.006,0.154],null,[0.024,0.020,0.012]);
+gAdd(b.skin,lathe([[0.001,0.112],[0.082,0.104],[0.118,0.062],[0.132,0.014],[0.130,-0.038],[0.112,-0.086],[0.082,-0.122],[0.042,-0.148],[0.001,-0.156]],10),[0,0,0]);
+for(const s of [-1,1]){
+  gAdd(b.bone,SPH,[s*0.118,0.046,-0.010],[0.25,0,s*0.45],[0.058,0.026,0.040]);   // kalca kanadi (keskin)
+  gAdd(b.bone,SPH,[s*0.132,0.008,0.016],[0,0,s*0.4],[0.030,0.022,0.028]);
+  gAdd(b.skin,SPH,[s*0.070,-0.062,-0.070],null,[0.062,0.072,0.058]); }             // kemik ustu ince kas
+gAdd(b.bone,SPH,[0,-0.132,-0.052],[0.42,0,0],[0.036,0.042,0.028]);                 // kuyruk sokumu
+gAdd(b.skin,SPH,[0,-0.078,0.028],null,[0.052,0.064,0.048]);                        // sarkan kasik derisi
+gAdd(b.dark,SPH,[0,-0.012,0.040],null,[0.030,0.040,0.030]);                        // ic govde girintisi
+if(T.cloth!=='harness'){
+  gAdd(b.cloth,lathe([[0.001,0.116],[0.092,0.108],[0.126,0.066],[0.138,0.012],[0.132,-0.044],[0.110,-0.090],[0.078,-0.118]],9),[0,-0.004,0]);
+  gAdd(b.cloth,SPH,[0.088,-0.096,0.030],[0.2,0,0.5],[0.032,0.062,0.026]);           // yirtik pacasi
+  gAdd(b.cloth,SPH,[-0.070,-0.110,-0.020],[0.3,0,-0.4],[0.028,0.048,0.022]); }
+else { for(const s of [-1,1]) gAdd(b.metal,SPH,[s*0.126,0.028,0.004],[0,0,s*0.3],[0.020,0.070,0.016]); } // kayis
 P.pelvis=fin(b); }
 
-// ===== GÖVDE — pivot: govde merkezi, boyun 0.88'e kadar =====
+// ===== GOVDE — cokuk karIn, ACILMIS KABURGA, omurga zinciri =====
 { const b=mk();
-// karın bloku
-gAdd(b.skin,lathe([[0.001,0.002],[0.124,0.016],[0.136,0.080],[0.132,0.160],[0.140,0.232],[0.158,0.298]],11),[0,0,0]);
-// gögüs kafesi
-gAdd(b.skin,lathe([[0.158,0.298],[0.176,0.352],[0.186,0.420],[0.188,0.492],[0.178,0.556],[0.150,0.612],[0.112,0.668],[0.086,0.702]],11),[0,0,0]);
-// göğüs kasları
-for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.076,0.468,0.078],null,[0.086,0.074,0.060]);
-// kaburga
-for(let i=0;i<4;i++) for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.132,0.336+i*0.052,0.076],[0,0,s*0.35],[0.032,0.015,0.038]);
-// sırt / kanat kasları
-for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.092,0.404,-0.112],null,[0.092,0.122,0.058]);
-// kürek kemiği
-for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.098,0.492,-0.108],[0.28,0,s*0.45],[0.068,0.028,0.026]);
-// omurga
-for(let i=0;i<9;i++) gAdd(b.skin,SPH,[0,0.070+i*0.058,-0.126],null,[0.026,0.020,0.020]);
-// trapez (omuz eğimi)
+gAdd(b.skin,lathe([[0.001,0.006],[0.104,0.020],[0.112,0.086],[0.106,0.160],[0.118,0.238],[0.146,0.306]],10),[0,0,0]); // karIn (cokuk)
+gAdd(b.skin,lathe([[0.146,0.306],[0.170,0.360],[0.182,0.424],[0.184,0.492],[0.172,0.552],[0.140,0.606],[0.104,0.664],[0.080,0.700]],10),[0,0,0]);
+// --- KABURGA: deriden tasan kemik yaylarI (govdenin onunde) ---
+for(let i=0;i<6;i++){ const y=0.286+i*0.052, w=0.150-Math.abs(i-2.2)*0.008;
+  for(const s of [-1,1]){
+    gAdd(b.bone,SPH,[s*w*0.66,y,0.104],[0,0,s*0.34],[0.052,0.013,0.020]);          // kaburga on
+    gAdd(b.bone,SPH,[s*w*0.94,y-0.014,0.052],[0,0,s*0.9],[0.040,0.012,0.018]); } } // kaburga yan
+gAdd(b.bone,lathe([[0.014,0.300],[0.016,0.500],[0.012,0.590]],8),[0,0,0.112]);      // gogus kemiGi (sternum)
+// --- OMURGA: tek tek omur (arkada, deri yirtilmis) ---
+for(let i=0;i<11;i++){ const y=0.062+i*0.056;
+  gAdd(b.bone,SPH,[0,y,-0.112],null,[0.030,0.020,0.026]);
+  gAdd(b.bone,SPH,[0,y+0.014,-0.132],[0.5,0,0],[0.012,0.024,0.014]); }              // diken cikinti
+// --- kurek kemigi ---
+for(const s of [-1,1]) gAdd(b.bone,SPH,[s*0.100,0.496,-0.106],[0.26,0,s*0.42],[0.062,0.026,0.020]);
+// --- kaslar (az, cunku deri kemige yapisik) ---
 for(const s of [-1,1]){
-  gAdd(b.skin,SPH,[s*0.086,0.570,-0.014],[0,0,s*0.42],[0.086,0.056,0.080]);   // trapez
-  gAdd(b.skin,SPH,[s*0.196,0.566,0.000],[0,0,s*0.30],[0.108,0.086,0.096]);    // omuz kubbesi
-  gAdd(b.skin,SPH,[s*0.262,0.548,0.000],null,[0.082,0.082,0.086]);            // deltoid
-  gAdd(b.skin,SPH,[s*0.300,0.540,0.000],null,[0.058,0.070,0.072]);            // kol basi
-}
-// boyun — öne eğik (zombi duruşu), sternokleidomastoid
-gAdd(b.skin,lathe([[0.088,0.610],[0.080,0.672],[0.073,0.736],[0.069,0.800],[0.071,0.850],[0.078,0.880]],11),[0,0,0.010]);
-for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.042,0.672,0.018],[0.24,0,s*0.22],[0.026,0.078,0.032]);
-gAdd(b.skin,SPH,[0,0.690,-0.038],null,[0.050,0.092,0.038]);   // ense
-gAdd(b.skin,SPH,[0,0.612,0.052],null,[0.030,0.020,0.024]);    // girtlak cikintisi
-// GIYSI
+  gAdd(b.skin,SPH,[s*0.176,0.404,-0.100],null,[0.052,0.112,0.048]);                 // sirt kasI
+  gAdd(b.skin,SPH,[s*0.090,0.560,-0.012],[0,0,s*0.5],[0.078,0.044,0.068]); }        // trapez (egik)
+// --- omuz: asimetrik, bir taraf cikik ---
+for(const s of [-1,1]){ const k=(s<0?1.16:0.86);                                    // SOL omuz cikik/daha buyuk
+  gAdd(b.skin,SPH,[s*0.202,0.566,0.000],[0,0,s*0.24],[0.094*k,0.080*k,0.086*k]);
+  gAdd(b.skin,SPH,[s*0.268,0.542,0.000],null,[0.070*k,0.072*k,0.074*k]);
+  if(s<0||T.armored) gAdd(b.bone,SPH,[s*0.226,0.604,-0.016],[0.3,0,s*0.6],[0.040,0.020,0.030]); } // omuz kemik dikeni
+// --- boyun: one egik, ince, girtlak cikik ---
+gAdd(b.skin,lathe([[0.078,0.612],[0.070,0.672],[0.062,0.738],[0.058,0.800],[0.060,0.850],[0.066,0.882]],9),[0,0,0.012]);
+gAdd(b.skin,SPH,[0,0.636,0.060],null,[0.022,0.034,0.024]);                          // girtlak (yutkunma)
+for(const s of [-1,1]) gAdd(b.bone,SPH,[s*0.036,0.700,0.030],[0.3,0,s*0.3],[0.012,0.058,0.014]); // boyun kirisi
+// --- GIYSI: parcalanmis, sarkan ---
 const cl=T.cloth;
 if(cl==='shirt'||cl==='rags'||cl==='jacket'){
-  const hem=cl==='rags'?0.160:(cl==='jacket'?0.140:0.120);
-  const top=cl==='rags'?0.520:(cl==='jacket'?0.600:0.560);
-  gAdd(b.cloth,lathe([[0.146,hem],[0.148,hem+0.080],[0.152,hem+0.170],[0.166,hem+0.260],[0.186,hem+0.340],[0.196,top-0.040],[0.186,top],[0.150,top+0.018]],11),[0,0,0]);
-  // yaka
-  if(cl!=='rags') gAdd(b.cloth,lathe([[0.062,top+0.010],[0.078,top+0.052],[0.084,top+0.076]],10),[0,0,0.006]);
-  // dikiş / omuz hattı
-  for(const s of [-1,1]) gAdd(b.cloth,SPH,[s*0.150,top-0.020,0],null,[0.048,0.030,0.088]);
-  if(cl==='jacket'){ // kalın ceket — göğüs kapakları
-    for(const s of [-1,1]) gAdd(b.cloth,SPH,[s*0.082,0.462,0.092],null,[0.078,0.088,0.030]);
-    gAdd(b.cloth,ZU.box,[0,0.300,0.098],null,[0.250,0.028,0.030]); // etek ucu
-  }
-  if(cl==='rags'){ // yırtık parçalar
-    for(let i=0;i<5;i++){ const a=i/5*6.283; gAdd(b.cloth,ZU.box,[Math.cos(a)*0.150,0.190+Math.sin(i)*0.03,Math.sin(a)*0.120],[0,a,0.2],[0.070,0.090,0.014]); }
-  }
-}else{ // harness — çıplak gövde + kayış
-  for(const s of [-1,1]) gAdd(b.cloth,ZU.box,[s*0.070,0.470,0.092],[0.1,0,-s*0.22],[0.052,0.300,0.020]);
-  gAdd(b.cloth,ZU.box,[0,0.330,0.090],null,[0.300,0.048,0.022]);
-  gAdd(b.metal,ZU.box,[0,0.470,0.104],null,[0.046,0.046,0.014]);
+  const hem=cl==='rags'?0.180:(cl==='jacket'?0.150:0.130);
+  gAdd(b.cloth,lathe([[0.168,0.352],[0.184,0.420],[0.186,0.492],[0.174,0.552],[0.142,0.606],[0.108,0.650],[0.104,hem]],10),[0,0,0]);
+  // yirtik kenarlar (asagi sarkan kumas parcalari)
+  for(let i=0;i<5;i++){ const a=i/5*6.283;
+    gAdd(b.cloth,SPH,[Math.cos(a)*0.140,hem-0.040+rand(-0.02,0.02),Math.sin(a)*0.140],[rand(-0.2,0.2),0,rand(-0.2,0.2)],[0.030,0.062,0.024]); }
+  if(cl==='jacket') for(const s of [-1,1]) gAdd(b.cloth,SPH,[s*0.170,0.430,-0.060],[0,0,s*0.3],[0.052,0.110,0.048]); // ceket omuzu
 }
-// zırh plakaları (dev/mutant)
-if(T.armored){
-  for(const s of [-1,1]) gAdd(b.metal,SPH,[s*0.086,0.462,0.100],[0,0,s*0.2],[0.058,0.056,0.022]); // gogus plakasi
-  gAdd(b.metal,SPH,[0,0.300,0.100],null,[0.090,0.058,0.022]);                                       // karin plakasi
-  for(const s of [-1,1]) gAdd(b.metal,SPH,[s*0.150,0.568,-0.012],[0,0,s*0.5],[0.048,0.026,0.062]);  // omuz kayisi
+if(cl==='harness'){ // deri kayis + metal halkalar (mutant/apex)
+  for(const s of [-1,1]) gAdd(b.cloth,SPH,[s*0.108,0.420,0.088],[0,0,s*0.30],[0.030,0.190,0.024]);
+  gAdd(b.metal,SPH,[0,0.400,0.116],null,[0.044,0.044,0.014]);
 }
+if(T.armored) for(let i=0;i<4;i++) gAdd(b.metal,SPH,[0,0.330+i*0.070,0.128],[0,0,0],[0.070-i*0.006,0.026,0.020]); // zIrh plakalar
 P.torso=fin(b); }
 
-// ===== KAFA — pivot: boyun üstü =====
+// ===== KAFA — uzun kafatasi, ici bos goz cukuru, iki sira dis, yirtik sac =====
 { const b=mk();
-gAdd(b.skin,SPH,[0,0.070,0.004],null,[0.100*B,0.106,0.112]);        // kafatası
-gAdd(b.skin,SPH,[0,0.044,-0.036],null,[0.094,0.096,0.098]);         // arka kafa
-gAdd(b.skin,SPH,[0,0.070,0.062],null,[0.086,0.080,0.070]);          // alın
-for(const s of [-1,1]){                                                 // kaş kemeri
-  gAdd(b.skin,SPH,[s*0.048,0.058,0.090],[0,0,s*0.22],[0.042,0.019,0.030]);
-  // göz çukuru
-  gAdd(b.skin,SPH,[s*0.046,0.032,0.082],null,[0.032,0.028,0.028]);
-  gAdd(b.dark,SPH,[s*0.046,0.030,0.096],[0,0,s*0.2],[0.024,0.020,0.013]);  // koyu çukur
-  gAdd(b.eye,SPH,[s*0.046,0.030,0.103],null,[0.0085,0.0085,0.006]);        // ışıldayan bebek
-  gAdd(b.skin,SPH,[s*0.062,0.010,0.058],null,[0.033,0.029,0.030]);         // elmacık
-  gAdd(b.dark,SPH,[s*0.048,0.082,0.062],[0,0,s*0.3],[0.030,0.009,0.018]);  // kaş tüyü
-  gAdd(b.skin,SPH,[s*0.096,0.028,-0.008],[0,0,s*0.32],[0.014,0.036,0.023]); // kulak
-}
-gAdd(b.skin,SPH,[0,0.018,0.098],null,[0.016,0.030,0.028]);          // burun
-gAdd(b.skin,SPH,[0,-0.004,0.098],null,[0.021,0.013,0.018]);         // burun ucu
-gAdd(b.skin,SPH,[0,-0.024,0.082],null,[0.036,0.013,0.020]);         // üst dudak
-gAdd(b.skin,SPH,[0,-0.052,0.070],null,[0.030,0.026,0.026]);         // çene
-gAdd(b.dark,SPH,[0,0.098,-0.030],null,[0.090,0.050,0.096]);         // saç (ince sapka)
-gAdd(b.dark,SPH,[0,0.096,0.030],null,[0.088,0.040,0.062]);             // on sac cizgisi
-for(const s of [-1,1]) gAdd(b.dark,SPH,[s*0.082,0.086,-0.042],[0,0,s*0.4],[0.032,0.048,0.052]);
-if(mut||T.titan) gAdd(b.bone,SPH,[0.028,0.142,0.036],null,[0.032,0.020,0.032]); // açık kafatası
+gAdd(b.skin,SPH,[0,0.078,-0.006],null,[0.094*B,0.116,0.108]);                       // uzun kafatasi
+gAdd(b.skin,SPH,[0,0.046,-0.044],null,[0.086,0.092,0.090]);                         // arka kafa
+gAdd(b.skin,SPH,[0,0.086,0.058],null,[0.080,0.084,0.062]);                          // alin (cikik)
+for(const s of [-1,1]){
+  gAdd(b.bone,SPH,[s*0.052,0.068,0.082],[0,0,s*0.24],[0.046,0.016,0.024]);          // kas kemeri (kemik)
+  // GOZ CUKURU: derin, neredeyse bos
+  gAdd(b.dark,SPH,[s*0.044,0.030,0.076],null,[0.036,0.036,0.034]);
+  gAdd(b.dark,SPH,[s*0.044,0.028,0.096],[0,0,s*0.2],[0.026,0.026,0.018]);
+  gAdd(b.eye,SPH,[s*0.044,0.028,0.104],null,[0.0072,0.0072,0.0052]);                 // kucuk, parlak bebek
+  gAdd(b.skin,SPH,[s*0.058,0.004,0.052],null,[0.030,0.026,0.028]);                  // elmacik (cikik)
+  gAdd(b.skin,SPH,[s*0.090,0.020,-0.014],[0,0,s*0.36],[0.012,0.032,0.020]);         // kulak (kucuk, yapisIk)
+  gAdd(b.dark,SPH,[s*0.064,0.086,-0.052],[0,0,s*0.5],[0.028,0.044,0.048]); }        // yirtik sac tutamI
+// BURUN YOK: iki yarik
+for(const s of [-1,1]) gAdd(b.dark,SPH,[s*0.013,0.006,0.096],[0,0,s*0.2],[0.006,0.016,0.010]);
+// UST CENE: agiz acik, disler gorunur
+gAdd(b.skin,SPH,[0,-0.012,0.076],null,[0.052,0.026,0.036]);                         // ust dudak (ince)
+for(let i=0;i<7;i++){ const t=(i-3)/3;                                             // UST DIS SIRASI
+  gAdd(b.bone,ZU.cone,[t*0.040,-0.026,0.092-Math.abs(t)*0.010],[Math.PI,0,0],[0.0075,0.020,0.0075]); }
+gAdd(b.dark,SPH,[0,-0.030,0.078],null,[0.044,0.020,0.024]);                         // agiz boslugu
+// kafatasi / boynuz
+if(mut||tit){ gAdd(b.bone,SPH,[0.024,0.156,0.020],[0.3,0,0.2],[0.030,0.022,0.028]); }   // acIk kafatasi
+if(tit||lord){ for(const s of [-1,1]) gAdd(b.bone,ZU.cone,[s*0.070,0.150,-0.030],[0.55,0,s*0.42],[0.030,0.110,0.030]); } // BOYNUZ
+else if(mut){ for(const s of [-1,1]) gAdd(b.bone,ZU.cone,[s*0.062,0.132,-0.026],[0.5,0,s*0.5],[0.020,0.062,0.020]); }
+// sac: dazlak yamalar + ince teller
+gAdd(b.dark,SPH,[0,0.104,-0.022],null,[0.080,0.040,0.086]);
 P.head=fin(b); }
 
-// ===== ALT ÇENE — pivot: kafa içinde =====
-{ const b=mk(); const split=T.jawGap>0.28;
-gAdd(b.skin,SPH,[0,-0.010,0.034],null,[0.070*B,0.030,0.060]);        // çene gövdesi
-for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.052,-0.004,0.030],null,[0.021,0.032,0.048]); // ramus
-gAdd(b.skin,SPH,[0,-0.020,0.076],null,[0.038,0.024,0.026]);          // çene ucu
-for(let i=0;i<7;i++){ const t=(i-3)/3;
-  gAdd(b.bone,ZU.box,[t*0.042,-0.002,0.064-Math.abs(t)*0.014],[0.06,0,0],[0.0090,0.014,0.0080]); }
-if(split) for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.030,-0.010,0.048],null,[0.020,0.020,0.030]);
+// ===== ALT CENE — iki sira dis, kaniIcI damak =====
+{ const b=mk(); const split=T.jawGap>0.26;
+gAdd(b.skin,SPH,[0,-0.010,0.030],null,[0.062*B,0.028,0.056]);                       // cene govdesi
+for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.048,-0.002,0.026],[0,0,s*0.2],[0.018,0.030,0.042]); // ramus
+gAdd(b.skin,SPH,[0,-0.022,0.070],null,[0.034,0.022,0.024]);                         // cene ucu
+gAdd(b.dark,SPH,[0,-0.006,0.056],null,[0.040,0.014,0.022]);                         // damak (karanlik)
+for(let i=0;i<7;i++){ const t=(i-3)/3;                                             // ALT DIS SIRASI
+  gAdd(b.bone,ZU.cone,[t*0.038,-0.002,0.062-Math.abs(t)*0.012],[0,0,0],[0.0068,0.019,0.0068]); }
+for(let i=0;i<5;i++){ const t=(i-2)/2;                                             // IKINCI SIRA (arkada)
+  gAdd(b.bone,ZU.cone,[t*0.034,-0.004,0.040-Math.abs(t)*0.008],[0,0,0],[0.0055,0.014,0.0055]); }
+if(split) for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.028,-0.012,0.044],null,[0.018,0.018,0.028]);
+gAdd(b.dark,SPH,[0,-0.014,0.048],[0.4,0,0],[0.018,0.010,0.030]);                    // dil
 P.jaw=fin(b); }
 
 // ===== KOLLAR =====
 for(const side of [-1,1]){
 const S=side<0?'L':'R';
-const big=mut&&side<0?1.30:1.0;
+const big=(mut&&side<0)?1.34:1.0;                                                   // mutant sol kol dev
 const ub=mk();
-gAdd(ub.skin,SPH,[0,0.008,0],null,[0.070*B*big,0.072,0.074*B*big]);              // omuz başı
-gAdd(ub.skin,lathe([[0.062,0.000],[0.061,-0.055],[0.056,-0.120],[0.049,-0.190],[0.043,-0.252],[0.044,-0.296],[0.039,-0.312]],9),[0,0,0]);
-gAdd(ub.skin,SPH,[0,-0.118,0.018],null,[0.046,0.072,0.040]);                     // biceps
-gAdd(ub.skin,SPH,[0,-0.098,-0.024],null,[0.040,0.062,0.034]);                    // triceps
-gAdd(ub.skin,SPH,[0,-0.306,0],null,[0.042,0.040,0.042]);                         // dirsek
-if(T.cloth==='shirt'||T.cloth==='jacket') gAdd(ub.cloth,lathe([[0.078,0.010],[0.076,-0.050],[0.070,-0.110],[0.066,-0.150]],9),[0,0,0]);
-if(T.cloth==='rags') gAdd(ub.cloth,lathe([[0.076,0.010],[0.072,-0.040],[0.062,-0.086]],9),[0,0,0]);
-if(T.armored) gAdd(ub.metal,SPH,[0,-0.010,0],[0,0,side*0.2],[0.082*B*big,0.052,0.082*B*big]);
+gAdd(ub.skin,SPH,[0,0.006,0],null,[0.064*B*big,0.066,0.068*B*big]);                 // omuz basi
+gAdd(ub.skin,lathe([[0.056,0.000],[0.054,-0.058],[0.048,-0.122],[0.040,-0.192],[0.034,-0.252],[0.035,-0.294],[0.030,-0.312]],9),[0,0,0]);
+gAdd(ub.skin,SPH,[0,-0.118,0.016],null,[0.038,0.070,0.034]);                        // biceps (ince)
+gAdd(ub.bone,SPH,[0,-0.092,-0.026],null,[0.020,0.058,0.016]);                       // triceps kemigi
+gAdd(ub.skin,SPH,[0,-0.304,0],null,[0.038,0.036,0.038]);                            // dirsek
+gAdd(ub.bone,SPH,[0,-0.300,-0.024],[0.4,0,0],[0.020,0.020,0.014]);                  // dirsek dikeni
+if(T.cloth==='shirt'||T.cloth==='jacket') gAdd(ub.cloth,lathe([[0.072,0.010],[0.068,-0.052],[0.062,-0.112],[0.058,-0.150]],9),[0,0,0]);
+if(T.cloth==='rags') gAdd(ub.cloth,lathe([[0.070,0.010],[0.064,-0.042],[0.052,-0.088]],9),[0,0,0]);
+if(T.armored) gAdd(ub.metal,SPH,[0,-0.008,0],[0,0,side*0.2],[0.076*B*big,0.048,0.076*B*big]);
+if(tit||lord) gAdd(ub.bone,ZU.cone,[0,0.040,-0.030],[0.5,0,0],[0.024,0.090,0.024]);  // omuz dikeni
 P['upperArm'+S]=fin(ub);
 
 const fb=mk();
-gAdd(fb.skin,lathe([[0.050,0.000],[0.052,-0.060],[0.046,-0.130],[0.038,-0.200],[0.032,-0.255],[0.031,-0.282]],9),[0,0,0]);
-gAdd(fb.skin,SPH,[0,-0.055,0.014],null,[0.040,0.060,0.036]);                      // ön kol kası
-gAdd(fb.skin,SPH,[0,-0.278,0.002],null,[0.032,0.026,0.034]);                     // bilek
+gAdd(fb.skin,lathe([[0.044,0.000],[0.046,-0.062],[0.040,-0.132],[0.032,-0.202],[0.026,-0.256],[0.025,-0.282]],9),[0,0,0]);
+gAdd(fb.skin,SPH,[0,-0.055,0.012],null,[0.034,0.058,0.030]);                        // on kol kasI
+gAdd(fb.bone,SPH,[0,-0.140,0.026],[0.1,0,0],[0.010,0.088,0.010]);                   // on kol kirisi (deri altI)
+gAdd(fb.skin,SPH,[0,-0.278,0.002],null,[0.028,0.024,0.030]);                        // bilek
+gAdd(fb.bone,SPH,[0,-0.268,-0.022],[0.4,0,0],[0.014,0.008,0.016]);                  // bilek kemigi cikintisi
 P['foreArm'+S]=fin(fb);
 
-// EL — bilek orijininde, ayrı kopabilir parça
+// EL — ASIRI UZUN PARMAKLAR + PENCE
 const hb=mk();
-gAdd(hb.skin,SPH,[0,-0.010,0.022],null,[0.033,0.030,0.040]);                     // avuç
-for(let i=0;i<4;i++){ const fx=(i-1.5)*0.021, dip=-0.062-Math.abs(i-1.5)*0.006;
-  gAdd(hb.skin,ZU.cyl,[fx,dip-0.020,0.034],[0.34,0,0],[0.0088,0.040,0.0088]);       // 1. boğum
-  gAdd(hb.skin,ZU.cyl,[fx,dip-0.062,0.062],[0.85,0,0],[0.0075,0.036,0.0075]);       // 2. boğum
-  gAdd(hb.bone,SPH,[fx,dip-0.084,0.082],null,[0.0080,0.0080,0.010]); }           // tırnak
-gAdd(hb.skin,ZU.cyl,[side*0.034,-0.030,0.040],[0.5,0,side*0.65],[0.0105,0.048,0.0105]); // başparmak
-gAdd(hb.bone,SPH,[side*0.052,-0.052,0.070],null,[0.009,0.008,0.011]);
+gAdd(hb.skin,SPH,[0,-0.010,0.020],null,[0.030,0.028,0.038]);                        // avuc (dar)
+for(let i=0;i<4;i++){ const fx=(i-1.5)*0.019, dip=-0.058-Math.abs(i-1.5)*0.008;
+  gAdd(hb.skin,ZU.cyl,[fx,dip-0.026,0.030],[0.30,0,0],[0.0078,0.046,0.0078]);        // 1. bogum (uzun)
+  gAdd(hb.skin,ZU.cyl,[fx,dip-0.078,0.062],[0.80,0,0],[0.0066,0.044,0.0066]);        // 2. bogum
+  gAdd(hb.skin,ZU.cyl,[fx,dip-0.110,0.086],[1.25,0,0],[0.0055,0.028,0.0055]);        // 3. bogum (kivrik)
+  gAdd(hb.bone,ZU.cone,[fx,dip-0.132,0.104],[1.55,0,0],[0.0060,0.030,0.0060]); }     // PENCE
+gAdd(hb.skin,ZU.cyl,[side*0.032,-0.032,0.036],[0.5,0,side*0.62],[0.0092,0.050,0.0092]); // basparmak
+gAdd(hb.bone,ZU.cone,[side*0.048,-0.062,0.070],[1.2,0,side*0.7],[0.0070,0.026,0.0070]);
 P['hand'+S]=fin(hb);
 }
 
@@ -2707,34 +2762,35 @@ P['hand'+S]=fin(hb);
 for(const side of [-1,1]){
 const S=side<0?'L':'R';
 const tb=mk();
-gAdd(tb.skin,SPH,[0,-0.020,0],null,[0.098*B,0.090,0.098*B]);                     // kalça eklemi
-gAdd(tb.skin,lathe([[0.096,0.000],[0.098,-0.070],[0.092,-0.150],[0.080,-0.240],[0.068,-0.330],[0.060,-0.400],[0.056,-0.432]],9),[0,0,0]);
-gAdd(tb.skin,SPH,[0,-0.150,0.030],null,[0.072,0.130,0.056]);                     // quadriceps
-gAdd(tb.skin,SPH,[0,-0.150,-0.032],null,[0.062,0.120,0.048]);                    // hamstring
-gAdd(tb.skin,SPH,[0,-0.434,0.012],null,[0.058,0.048,0.058]);                     // diz
-gAdd(tb.bone,SPH,[0,-0.432,0.052],null,[0.030,0.030,0.014]);                     // diz kapağı
-if(T.cloth!=='harness') gAdd(tb.cloth,lathe([[0.104,0.014],[0.104,-0.090],[0.098,-0.190],[0.090,-0.276]],9),[0,0,0]); // pantolon ust
-if(T.cloth==='harness') gAdd(tb.cloth,lathe([[0.100,0.006],[0.100,-0.060]],9),[0,0,0]); // kayis
+gAdd(tb.skin,SPH,[0,-0.018,0],null,[0.088*B,0.084,0.088*B]);                        // kalca eklemi
+gAdd(tb.skin,lathe([[0.086,0.000],[0.088,-0.072],[0.080,-0.152],[0.068,-0.242],[0.056,-0.330],[0.048,-0.400],[0.044,-0.432]],9),[0,0,0]);
+gAdd(tb.skin,SPH,[0,-0.150,0.026],null,[0.058,0.128,0.048]);                        // quadriceps (zayif)
+gAdd(tb.skin,SPH,[0,-0.150,-0.030],null,[0.044,0.116,0.038]);                       // hamstring
+gAdd(tb.bone,SPH,[0,-0.434,0.046],null,[0.034,0.034,0.018]);                        // DIZ KAPAGI (cikik)
+gAdd(tb.skin,SPH,[0,-0.436,0.008],null,[0.050,0.042,0.050]);                        // diz
+if(T.cloth!=='harness') gAdd(tb.cloth,lathe([[0.094,0.014],[0.092,-0.092],[0.084,-0.192],[0.076,-0.276]],9),[0,0,0]);
+if(T.cloth==='harness') gAdd(tb.cloth,lathe([[0.090,0.006],[0.088,-0.062]],9),[0,0,0]);
 P['thigh'+S]=fin(tb);
 
 const cb=mk();
-gAdd(cb.skin,lathe([[0.058,0.000],[0.060,-0.060],[0.050,-0.150],[0.040,-0.240],[0.033,-0.320],[0.031,-0.372],[0.031,-0.398]],9),[0,0,0]);
-gAdd(cb.skin,SPH,[0,-0.095,-0.030],null,[0.050,0.090,0.046]);                    // baldır
-gAdd(cb.skin,SPH,[0,-0.090,0.024],null,[0.038,0.090,0.022]);                     // kaval kemiği
-gAdd(cb.skin,SPH,[0,-0.392,0.004],null,[0.033,0.026,0.036]);                     // ayak bileği
-if(T.cloth!=='harness') gAdd(cb.cloth,lathe([[0.064,0.000],[0.056,-0.120],[0.045,-0.250],[0.039,-0.330]],9),[0,0,0]); // pantolon paca
+gAdd(cb.skin,lathe([[0.048,0.000],[0.050,-0.062],[0.042,-0.152],[0.034,-0.242],[0.028,-0.320],[0.026,-0.372],[0.026,-0.398]],9),[0,0,0]);
+gAdd(cb.skin,SPH,[0,-0.095,-0.028],null,[0.042,0.088,0.038]);                       // baldIr
+gAdd(cb.bone,SPH,[0,-0.098,0.020],[0.1,0,0],[0.014,0.084,0.010]);                   // kaval kemigi (gorunur)
+gAdd(cb.skin,SPH,[0,-0.392,0.004],null,[0.028,0.024,0.032]);                        // ayak bilegi
+if(T.cloth!=='harness') gAdd(cb.cloth,lathe([[0.056,0.000],[0.048,-0.122],[0.038,-0.250],[0.032,-0.330]],9),[0,0,0]);
 P['calf'+S]=fin(cb);
 
-// AYAK — bilek orijininde (pivot: calf ucundaki -0.398)
+// AYAK — uzun, penceli, topuk yuksek (hayvani durus)
 const ft=mk();
-gAdd(ft.skin,ZU.box,[0,-0.042,0.012],null,[0.062,0.030,0.132]);                     // ayak sirti
-gAdd(ft.skin,SPH,[0,-0.038,0.024],null,[0.048,0.030,0.062]);                     // ust deri
-gAdd(ft.skin,ZU.box,[0,-0.056,0.030],null,[0.058,0.020,0.126]);                     // taban
-gAdd(ft.skin,SPH,[0,-0.020,-0.026],null,[0.034,0.034,0.034]);                    // topuk
-for(let i=0;i<5;i++){ const fx=(i-2)*0.021;                                          // parmaklar
-  gAdd(ft.skin,SPH,[fx,-0.052,0.096],null,[0.0105,0.013,0.024]); }
-if(T.cloth==='jacket'||T.cloth==='harness'){ gAdd(ft.cloth,ZU.box,[0,-0.030,0.006],null,[0.070,0.048,0.128]); // bot
-  gAdd(ft.dark,ZU.box,[0,-0.062,0.012],null,[0.066,0.014,0.134]); }                 // taban
+gAdd(ft.skin,ZU.box,[0,-0.040,0.010],null,[0.056,0.028,0.120]);                     // ayak sirti
+gAdd(ft.skin,SPH,[0,-0.036,0.022],null,[0.044,0.028,0.058]);
+gAdd(ft.skin,ZU.box,[0,-0.054,0.028],null,[0.052,0.018,0.116]);                     // taban
+gAdd(ft.bone,SPH,[0,-0.014,-0.030],null,[0.030,0.030,0.028]);                       // topuk kemigi (cikik)
+for(let i=0;i<5;i++){ const fx=(i-2)*0.020;
+  gAdd(ft.skin,SPH,[fx,-0.050,0.092],null,[0.0092,0.012,0.026]);                    // parmak
+  gAdd(ft.bone,ZU.cone,[fx,-0.058,0.118],[1.35,0,0],[0.0055,0.024,0.0055]); }       // PENCE (tirnak)
+if(T.cloth==='jacket'||T.cloth==='harness'){ gAdd(ft.cloth,ZU.box,[0,-0.028,0.004],null,[0.064,0.046,0.120]);
+  gAdd(ft.dark,ZU.box,[0,-0.060,0.010],null,[0.060,0.014,0.126]); }
 P['foot'+S]=fin(ft);
 }
 ZCACHE[T.id]=P; return P;
