@@ -307,6 +307,11 @@ body.mobile .perk-grid { grid-template-columns:1fr; }
   box-shadow:0 0 9px #ff2a2a, 0 0 24px rgba(255,40,40,0.60); }
 #zImpact::before { left:50%; top:0; width:3px; height:100%; margin-left:-1.5px; }
 #zImpact::after { top:50%; left:0; height:3px; width:100%; margin-top:-1.5px; }
+/* [v16.4] NISAN NOKTASI: ADS'te ekran merkezinde kucuk kirmizi nokta */
+#zDot { position:fixed; left:50%; top:50%; width:5px; height:5px; margin:-2.5px 0 0 -2.5px;
+  border-radius:50%; background:#ff2b2b; box-shadow:0 0 6px #ff0000, 0 0 14px rgba(255,0,0,0.55);
+  pointer-events:none; z-index:12; opacity:0; transition:opacity 0.08s linear; }
+#zDot.on { opacity:0.92; }
 #zImpact.head::before, #zImpact.head::after { background:#ffe27a;
   box-shadow:0 0 12px #ffae00, 0 0 28px rgba(255,150,0,0.65); }
 </style>
@@ -333,6 +338,7 @@ body.mobile .perk-grid { grid-template-columns:1fr; }
 <div id="zFlash"></div>
 <div id="zEdge"></div>
 <div id="zImpact"></div>
+<div id="zDot"></div>
 <div id="nukeFlash"></div>
 <div id="nukeAlarm">
 <div class="nk-title">☢ NÜKLEER SALDIRI ☢</div>
@@ -2245,23 +2251,38 @@ addGripHands(g, 0.008,-0.026,0.070, -0.010,-0.036,-0.090, [0.34,0,0.16], [0.26,0
 g.userData={ pump, pumpBaseZ:-0.130, muzzlePos:new THREE.Vector3(0,0.046,-0.386) };
 g.scale.setScalar(V); models.push(g); }
 
-// ===== 3) 9MM TAKTIK TABANCA — polimer govde, kayar (slide) =====
+// ===== 3) 9MM TAKTIK TABANCA — kayar + frame + gercek tetik korkulugu + bagli kabza =====
 { const g=new THREE.Group();
-g.add(boxMesh(0.034,0.038,0.150,MAT.polymer,0,0.010,0.010));                          // polimer govde
-const slide=new THREE.Group(); slide.position.set(0,0.038,-0.055);
-slide.add(boxMesh(0.038,0.032,0.185,MAT.blued,0,0,0));
-slide.add(cylMesh(0.0110,0.0110,0.150,14,MAT.bore,0,0.000,0.014,Math.PI/2,0,0));       // ic namlu
-for(let i=0;i<5;i++) slide.add(boxMesh(0.040,0.020,0.004,MAT.blued,0,0.002,0.062+i*0.008)); // kayar tirnakI
+// --- FRAME: kayarin altinda, kabzaya kadar kesintisiz (KOPUKLUK YOK)
+g.add(boxMesh(0.030,0.032,0.140,MAT.polymer,0,0.012,0.000));                          // frame
+g.add(boxMesh(0.030,0.024,0.078,MAT.polymer,0,-0.002,-0.030));                        // dust cover (namlu altI)
+g.add(boxMesh(0.032,0.022,0.046,MAT.polymer,0,-0.002,0.052));                         // arka frame
+// --- KAYAR (slide)
+const slide=new THREE.Group(); slide.position.set(0,0.040,-0.052);
+slide.add(boxMesh(0.034,0.030,0.196,MAT.blued,0,0,0));
+slide.add(boxMesh(0.036,0.006,0.196,MAT.darkSteel,0,0.016,0));                        // ust sir
+for(let i=0;i<7;i++) slide.add(boxMesh(0.036,0.024,0.005,MAT.darkSteel,0,0,0.058+i*0.009)); // kayar tirnakI
+slide.add(cylMesh(0.0110,0.0110,0.030,12,MAT.darkSteel,0,0,-0.100,Math.PI/2,0,0));     // namlu agzi
+slide.add(cylMesh(0.0090,0.0090,0.018,12,MAT.bore,0,0,-0.108,Math.PI/2,0,0));
 g.add(slide);
-g.add(cylMesh(0.0125,0.0125,0.022,14,MAT.darkSteel,0,0.038,-0.156,Math.PI/2,0,0));     // namlu uc
-sightMesh(g,0,0.058,-0.140,MAT.darkSteel);                                            // arpacik
-g.add(boxMesh(0.016,0.014,0.026,MAT.darkSteel,0,0.058,0.030));                        // arka gez
-gripMesh(g,MAT.polymer,0,-0.044,0.056,0.20,0.032,0.100,0.044);                         // polimer kabza
-magMesh(g,MAT.darkSteel,0,-0.058,0.058,0.20,0.026,0.090,0.036);                        // sarjor
-g.add(boxMesh(0.008,0.020,0.010,MAT.steel,0,-0.010,0.028));                            // tetik
-guardMesh(g,0.030,0.026,0.024,MAT.polymer);
-addGripHands(g, 0.008,-0.028,0.062, -0.020,-0.042,0.070, [0.30,0,0.18], [0.32,0,-0.40]);
-g.userData={ slide, slideBaseZ:-0.055, muzzlePos:new THREE.Vector3(0,0.038,-0.170) };
+// --- ARPACIK (slide ustu)
+g.add(boxMesh(0.006,0.013,0.010,MAT.blued,0,0.062,-0.100));
+g.add(boxMesh(0.004,0.006,0.016,MAT.steel,0,0.063,-0.100));
+// --- ARKA GEZ: iki kulak + ortada bosluk
+for(const sx of [-1,1]) g.add(boxMesh(0.006,0.015,0.014,MAT.blued,sx*0.010,0.062,0.030));
+g.add(boxMesh(0.026,0.006,0.012,MAT.blued,0,0.054,0.030));
+// --- KABZA: frame'e oturur (arkaya yatIk), ust birlesim parlak
+gripMesh(g,MAT.polymer,0,-0.050,0.062,0.22,0.032,0.098,0.046);
+g.add(boxMesh(0.034,0.016,0.066,MAT.polymer,0,-0.008,0.054,0.40,0,0));                // kavsak / beavertail
+// --- SARJOR: kabza icinde + taban
+g.add(boxMesh(0.026,0.072,0.036,MAT.darkSteel,0,-0.074,0.078,0.22,0,0));
+g.add(boxMesh(0.030,0.008,0.042,MAT.darkSteel,0,-0.108,0.090,0.22,0,0));
+// --- TETIK + GERCEK KORKULUK
+g.add(boxMesh(0.007,0.024,0.009,MAT.steel,0,0.000,0.030,-0.15,0,0));
+const tg=new THREE.Mesh(new THREE.TorusGeometry(0.023,0.0034,8,20,Math.PI*1.15),MAT.polymer);
+tg.position.set(0,0.010,0.031); tg.rotation.set(0,Math.PI/2,Math.PI*0.40); g.add(tg);
+addGripHands(g, 0.008,-0.032,0.066, -0.020,-0.046,0.076, [0.30,0,0.18], [0.32,0,-0.40]);
+g.userData={ slide, slideBaseZ:-0.052, muzzlePos:new THREE.Vector3(0,0.040,-0.170) };
 g.scale.setScalar(V); models.push(g); }
 
 // ===== 4) .50 BMG KESKIN NISANCI — namlu freni, buyuk durbun, ayakli dipcik =====
@@ -2406,7 +2427,7 @@ const FIT={
 };
 // [v16.1] NISAN HATTI: her silahin arpacik/gez yuksekligi (tasarim uzayi).
 // ADS konumu bundan hesaplanir -> gez TAM ekran merkezine oturur.
-const SIGHT_Y=[0.066, 0.068, 0.066, 0.086, 0.110, 0.078, 0.068, 0.062];
+const SIGHT_Y=[0.066, 0.068, 0.064, 0.086, 0.110, 0.078, 0.068, 0.062];
 const SIGHT_Z=[-0.140, -0.240, -0.130, -0.120, -0.300, -0.300, -0.230, -0.180];
 models.forEach((m,i)=>{ if(!m.userData.sightDesign) m.userData.sightDesign=new THREE.Vector3(0, SIGHT_Y[i]||0.07, SIGHT_Z[i]||-0.15); });
 // ============================================================
@@ -2462,35 +2483,35 @@ const WEAPONS=[
 { key:'revolver', name:'.357 MAGNUM · ÇELİK', tag:'215 HASAR · DELİCİ · 2 HEDEF',
 damage:215, pellets:1, pierce:1, fireRate:0.42, mag:6, maxMag:6, reserve:72, reloadTime:1.8, range:250, spread:0.012, adsSpread:0.0014, adsFov:52,
 feel:{ kick:0.40,flip:0.56,roll:0.14,camUp:0.150,camSide:0.036,push:0.085,shake:1.05,fov:2.8,mass:1.25,recover:0.70,bloom:26,mech:'hammer' },
-auto:false, dismemberMult:2.60, impulsePower:26.0, inspectDist:0.46, owned:true, price:0, fullReserve:72, hipPos:new THREE.Vector3(0.208,-0.214,-0.575), adsPos:new THREE.Vector3(0,-0.214,-0.46) },
+auto:false, dismemberMult:2.60, impulsePower:26.0, inspectDist:0.46, owned:true, price:0, fullReserve:72, hipPos:new THREE.Vector3(0.156,-0.197,-0.632), adsZ:0.43, adsPos:new THREE.Vector3(0,-0.214,-0.46) },
 { key:'shotgun', name:'12 GAUGE · 870 POMPALI', tag:'42×9 HASAR · YAKIN YIKIM',
 damage:42, pellets:9, pierce:0, fireRate:0.80, mag:8, maxMag:8, reserve:56, reloadTime:2.3, range:95, spread:0.068, adsSpread:0.042, adsFov:60,
 feel:{ kick:0.40,flip:0.56,roll:0.15,camUp:0.165,camSide:0.040,push:0.085,shake:1.10,fov:3.0,mass:1.50,recover:0.70,bloom:30,mech:'pump' },
-auto:false, dismemberMult:2.05, impulsePower:20.0, inspectDist:0.62, owned:false, price:2400, fullReserve:56, hipPos:new THREE.Vector3(0.216,-0.214,-0.621), adsPos:new THREE.Vector3(0,-0.214,-0.50) },
+auto:false, dismemberMult:2.05, impulsePower:20.0, inspectDist:0.62, owned:false, price:2400, fullReserve:56, hipPos:new THREE.Vector3(0.162,-0.197,-0.683), adsZ:0.22, adsPos:new THREE.Vector3(0,-0.214,-0.50) },
 { key:'pistol', name:'9MM +P TAKTİK TABANCA', tag:'96 HASAR · HIZLI · SERT',
 damage:96, pellets:1, pierce:0, fireRate:0.13, mag:17, maxMag:17, reserve:170, reloadTime:1.40, range:180, spread:0.021, adsSpread:0.0034, adsFov:56,
 feel:{ kick:0.17,flip:0.27,roll:0.07,camUp:0.065,camSide:0.022,push:0.032,shake:0.38,fov:1.0,mass:0.88,recover:0.82,bloom:14,mech:'slide' },
-auto:true, dismemberMult:1.90, impulsePower:16.0, inspectDist:0.34, owned:false, price:1100, fullReserve:170, hipPos:new THREE.Vector3(0.176,-0.214,-0.494), adsPos:new THREE.Vector3(0,-0.214,-0.41) },
+auto:true, dismemberMult:1.90, impulsePower:16.0, inspectDist:0.34, owned:false, price:1100, fullReserve:170, hipPos:new THREE.Vector3(0.132,-0.197,-0.543), adsZ:0.3, adsPos:new THREE.Vector3(0,-0.214,-0.41) },
 { key:'sniper', name:'.50 BMG KESKİN NİŞANCI', tag:'480 HASAR · DELİCİ · 3 HEDEF',
 damage:480, pellets:1, pierce:2, fireRate:1.0, mag:5, maxMag:5, reserve:35, reloadTime:2.6, range:1150, spread:0.005, adsSpread:0.0002, adsFov:36,
 feel:{ kick:0.52,flip:0.72,roll:0.20,camUp:0.240,camSide:0.055,push:0.130,shake:1.60,fov:5.0,mass:1.85,recover:0.62,bloom:34,mech:'bolt' },
-auto:false, dismemberMult:3.00, impulsePower:30.0, inspectDist:0.80, owned:false, price:12000, fullReserve:35, hipPos:new THREE.Vector3(0.232,-0.214,-0.667), adsPos:new THREE.Vector3(0,-0.214,-0.38) },
+auto:false, dismemberMult:3.00, impulsePower:30.0, inspectDist:0.80, owned:false, price:12000, fullReserve:35, hipPos:new THREE.Vector3(0.174,-0.197,-0.734), adsZ:0.36, adsPos:new THREE.Vector3(0,-0.214,-0.38) },
 { key:'rpg', name:'RPG-7 ROKETATAR', tag:'ALAN HASARI · 760 PATLAMA',
 damage:0, pellets:1, pierce:0, fireRate:1.2, mag:1, maxMag:1, reserve:9, reloadTime:2.8, range:400, spread:0.004, adsSpread:0.001, adsFov:58,
 feel:{ kick:0.48,flip:0.64,roll:0.18,camUp:0.215,camSide:0.050,push:0.150,shake:1.50,fov:4.6,mass:1.95,recover:0.60,bloom:32,mech:null },
-auto:false, dismemberMult:1, impulsePower:20, inspectDist:0.72, owned:false, price:18000, fullReserve:9, hipPos:new THREE.Vector3(0.248,-0.214,-0.736), adsPos:new THREE.Vector3(0,-0.214,-0.52) },
+auto:false, dismemberMult:1, impulsePower:20, inspectDist:0.72, owned:false, price:18000, fullReserve:9, hipPos:new THREE.Vector3(0.186,-0.197,-0.810), adsZ:0.2, adsPos:new THREE.Vector3(0,-0.214,-0.52) },
 { key:'rifle', name:'AK-74 SALDIRI TÜFEĞİ', tag:'OTOMATİK · 88 HASAR · 30 MERMİ',
 damage:88, pellets:1, pierce:0, fireRate:0.095, mag:30, maxMag:30, reserve:240, reloadTime:2.1, range:230, spread:0.030, adsSpread:0.006, adsFov:55,
 feel:{ kick:0.20,flip:0.30,roll:0.09,camUp:0.080,camSide:0.028,push:0.040,shake:0.46,fov:1.3,mass:1.05,recover:0.80,bloom:18,mech:'slide' },
-auto:true, dismemberMult:1.85, impulsePower:15.0, inspectDist:0.52, owned:false, price:7800, fullReserve:240, hipPos:new THREE.Vector3(0.192,-0.214,-0.529), adsPos:new THREE.Vector3(0,-0.214,-0.44) },
+auto:true, dismemberMult:1.85, impulsePower:15.0, inspectDist:0.52, owned:false, price:7800, fullReserve:240, hipPos:new THREE.Vector3(0.144,-0.197,-0.582), adsZ:0.2, adsPos:new THREE.Vector3(0,-0.214,-0.44) },
 { key:'smg', name:'MP5 HAFİF MAKİNELİ', tag:'OTOMATİK · 52 HASAR · ÇOK HIZLI',
 damage:52, pellets:1, pierce:0, fireRate:0.065, mag:32, maxMag:32, reserve:256, reloadTime:1.8, range:150, spread:0.038, adsSpread:0.012, adsFov:58,
 feel:{ kick:0.13,flip:0.22,roll:0.06,camUp:0.055,camSide:0.024,push:0.028,shake:0.32,fov:0.9,mass:0.82,recover:0.84,bloom:15,mech:'slide' },
-auto:true, dismemberMult:1.7, impulsePower:12.0, inspectDist:0.40, owned:false, price:4300, fullReserve:256, hipPos:new THREE.Vector3(0.184,-0.214,-0.483), adsPos:new THREE.Vector3(0,-0.214,-0.40) },
+auto:true, dismemberMult:1.7, impulsePower:12.0, inspectDist:0.40, owned:false, price:4300, fullReserve:256, hipPos:new THREE.Vector3(0.138,-0.197,-0.531), adsZ:0.2, adsPos:new THREE.Vector3(0,-0.214,-0.40) },
 { key:'minigun', name:'M134 MİNİGUN', tag:'AĞIR OTOMATİK · 65 HASAR · DELİCİ',
 damage:65, pellets:1, pierce:1, fireRate:0.045, mag:150, maxMag:150, reserve:450, reloadTime:4.0, range:200, spread:0.055, adsSpread:0.030, adsFov:62,
 feel:{ kick:0.16,flip:0.24,roll:0.10,camUp:0.060,camSide:0.030,push:0.050,shake:0.55,fov:1.1,mass:1.9,recover:0.86,bloom:22,mech:'slide' },
-auto:true, dismemberMult:1.8, impulsePower:16.0, inspectDist:0.60, owned:false, price:26000, fullReserve:450, hipPos:new THREE.Vector3(0.208,-0.214,-0.575), adsPos:new THREE.Vector3(0,-0.214,-0.48) }
+auto:true, dismemberMult:1.8, impulsePower:16.0, inspectDist:0.60, owned:false, price:26000, fullReserve:450, hipPos:new THREE.Vector3(0.156,-0.197,-0.632), adsZ:0.2, adsPos:new THREE.Vector3(0,-0.214,-0.48) }
 ];
 const weaponMeshes=buildWeaponModels();
 let currentWeaponIdx=0; weaponMeshes[0].visible=true;
@@ -5361,9 +5382,14 @@ if(wm.userData&&wm.userData.sight){
   // gez noktasini EKRAN MERKEZINDEN gecen bakis ekseni uzerine oturt:
   // kok konumu = -(gez yerel konumu), derinlik sabit (silah hep ayni mesafede)
   const sd=wm.userData.sight;
-  _adsTarget=_v1.set(-sd.x, -sd.y, -0.28);
+  _adsTarget=_v1.set(-sd.x, -sd.y - 0.075, -0.24);
+  // [v16.4] uzun/ince govdeli silahlar (rifle, smg, minigun) daha asagi alinir
+  if(w.key==='rifle'||w.key==='smg'||w.key==='minigun') _adsTarget.y-=0.055;
 }
 wm.position.lerpVectors(w.hipPos,_adsTarget,player.adsBlend);
+// [v16.4] nisan noktasi: hedefleme squence'inda ekran merkezinde kirmizi nokta
+{ const _zd=document.getElementById('zDot');
+  if(_zd){ const on=player.adsBlend>0.55||player.scopeLevel>0; _zd.classList.toggle('on',!!on); } }
 wm.position.z+=kickZ; wm.position.y+=kickZ*0.13;
 wm.position.x+=player.lagX+breathX+bobX;
 wm.position.y+=player.lagY+breathY+bobY-player.sprintBlend*0.08-reloadDip*0.16-player.land*0.11-player.atkVY;
@@ -5377,6 +5403,8 @@ wm.rotation.y=lerp(wm.rotation.y,1.28+Math.sin(inspect.spin)*0.42+inspect.yaw,ib
 wm.rotation.z=lerp(wm.rotation.z,0.10,ib);
 goldRim.intensity=lerp(1.0,2.2,ib); weaponLight.intensity=lerp(1.15,2.0,ib); }
 else { wm.scale.setScalar(wm.userData.userScale||1); goldRim.intensity=1.0; weaponLight.intensity=1.15; }
+// [v16.4] nisan alirken eller/kollar gizlenir -> merkezde sadece gez kalir
+if(wm.userData&&wm.userData.inner) wm.userData.inner.traverse(o=>{ if(o.userData&&o.userData.isHand) o.visible=player.adsBlend<0.30; });
 // [v15.0] C: tekme animasyonu — silah yana savrulur, govde one egilir
 if(meleeAnim>0){ const mi=meleeAnim*meleeAnim;
   wm.position.x+=Math.sin(mi*Math.PI)*0.20;
