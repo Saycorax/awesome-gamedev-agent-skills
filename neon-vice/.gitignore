@@ -1,3 +1,4 @@
 node_modules/
 dist/
 .vite/
+# generated single-file build is committed on purpose (easy copy/paste)

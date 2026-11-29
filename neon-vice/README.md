@@ -5,6 +5,11 @@ sunset skyline, palm-lined boulevards, carjacking, drive-bys, and a five-star
 wanted system. Built with **three.js**, zero external art or audio assets:
 every building, car, pedestrian, sound and song is generated in code.
 
+**Fastest way:** open **`NEON-VICE.html`** (one file, ~590 KB, three.js included).
+Double-click it — no install, no server, no internet.
+
+From source:
+
 ```
 npm install
 npm run dev      # http://localhost:5173
@@ -85,15 +90,37 @@ Design notes:
 - **Everything is generated at load.** ~180 ms to build the world on a laptop,
   no asset downloads, no CORS surprises.
 
+## Single-file build
+
+`NEON-VICE.html` at the project root is the whole game in one file: CSS in a
+`<style>` tag, three.js + all game code minified in a `<script>` tag, HUD markup
+inline. It runs from `file://`, from a USB stick, or pasted into any static host.
+
+```
+npm run single        # rebuilds NEON-VICE.html from src/
+```
+
+That is also the file to copy-paste if you just want the source in one place:
+it is ~4.2k lines of readable-ish minified code, or keep the `src/` tree if you
+prefer working on sections.
+
 ## Tests
 
 ```
 node tests/sim.test.mjs
 ```
 
-Runs 8 suites headlessly with stubbed DOM: world construction, 15 s of on-foot
-walking, acceleration/drift/bounds, hitscan damage, police spawning, all five
-missions, death/respawn, plus a 3000-frame soak that checks for NaNs and leaks.
+Two layers:
+
+- `npm test` — 8 suites of pure gameplay logic in Node with a stubbed DOM:
+  world construction, walking, acceleration/drift/bounds, hitscan damage, police
+  spawning, all five missions, death/respawn, and a 3000-frame soak looking for
+  NaNs and leaks. (40 checks)
+- `npm run test:dom` — boots the **real game** in jsdom with only the GPU
+  renderer stubbed: clicks START, pumps ~1000 real frames while driving and
+  shooting, then asserts on actual HUD DOM values, police spawns, the mission
+  panel and the pause overlay. `node tests/dom/run.cjs --single` runs the same
+  suite against the generated single-file build. (25 checks)
 
 ## Known limitations (be honest)
 

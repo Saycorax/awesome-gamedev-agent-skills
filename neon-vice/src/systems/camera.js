@@ -35,7 +35,7 @@ export class CameraRig {
     const target = player.position;
 
     // ---------------- mouse look
-    if (input.locked) {
+    if (input.locked || input.touchLook) {
       const sens = 0.0022;
       this.yaw -= input.mouse.dx * sens;
       this.pitch = clamp(this.pitch + input.mouse.dy * sens, -0.42, 1.02);

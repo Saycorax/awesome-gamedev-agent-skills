@@ -63,8 +63,7 @@ class Game {
     this.audio = new AudioEngine();
     this.input = new Input(this.canvas);
     this.touch = new TouchControls(this);
-    // touch look/aim should behave like a locked mouse
-    if (this.touch.enabled) this.input.locked = true;
+
     if (this.touch.enabled) {
       const st = document.createElement('style');
       st.textContent = TOUCH_CSS;
@@ -228,7 +227,7 @@ class Game {
     this.time += dt;
 
     if (this.state === 'playing') {
-      if (this.touch) this.touch.applyTo(this.input);
+      if (this.touch && this.touch.enabled) this.touch.applyTo(this.input);
       this.update(dt);
     } else if (this.state === 'menu') {
       // slow orbit of the city behind the menu
@@ -276,7 +275,7 @@ class Game {
     if (!player.inVehicle) {
       player.update(dt, input, this.cameraRig.yaw);
 
-      if (input.hit('KeyF') || (this.touch && this.touch.buttons.action && !this.touch._actionPrev)) this.tryEnterOrInteract();
+      if (input.hit('KeyF') || (this.touch && this.touch.buttons && this.touch.buttons.action && !this.touch._actionPrev)) this.tryEnterOrInteract();
       if (input.hit('KeyE')) this.tryInteract();
 
       // weapon handling
@@ -285,12 +284,13 @@ class Game {
         this.hud.notify(player.armed ? 'Weapon drawn' : 'Weapon holstered', '');
         if (player.armed) this.crowd.alertAll(14, 5);
       }
-      player.aiming = input.mouse.right && input.locked;
+      player.aiming = input.mouse.right && (input.locked || input.touchLook);
       if (player.aiming) {
         const aim = this.cameraRig.aimDirection();
         player.yaw = Math.atan2(aim.x, aim.z);
       }
-      if ((input.leftClicked && player.armed) || (input.mouse.left && input.locked && player.armed && player.shootCooldown <= 0)) {
+      const canFire = input.locked || (this.touch && this.touch.hasTouch);
+      if (input.leftClicked && player.armed && canFire) {
         this.playerShoot();
       }
       // reload / refill ammo when clicking with gun drawn but no ammo handled below

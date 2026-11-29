@@ -3,8 +3,13 @@
 export class TouchControls {
   constructor(game) {
     this.game = game;
-    this.enabled = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    this.enabled =
+      matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
+    this.hasTouch = this.enabled; // can look around without pointer lock
     if (!this.enabled) return;
+    // only release keys this layer pressed itself, so a keyboard that is also
+    // in use is never clobbered (hybrid laptops / tablets with keyboards)
+    this._owned = new Set();
     this.move = { x: 0, y: 0 };
     this.look = { dx: 0, dy: 0 };
     this.buttons = { gas: false, brake: false, handbrake: false, action: false, fire: false };
@@ -112,14 +117,23 @@ export class TouchControls {
     const mx = Math.abs(this.move.x) > dead ? this.move.x : 0;
     const my = Math.abs(this.move.y) > dead ? this.move.y : 0;
     input.touchAxis = { x: Math.round(mx), y: Math.round(my) };
+    const setKey = (code, on) => {
+      if (on) {
+        if (!input.keys.has(code)) {
+          input.keys.add(code);
+          this._owned.add(code);
+        }
+      } else if (this._owned.has(code)) {
+        input.keys.delete(code);
+        this._owned.delete(code);
+      }
+    };
     // emulate movement keys
-    if (mx < -0.3) input.keys.add('KeyA'); else input.keys.delete('KeyA');
-    if (mx > 0.3) input.keys.add('KeyD'); else input.keys.delete('KeyD');
-    if (my < -0.3) input.keys.add('KeyW'); else input.keys.delete('KeyW');
-    if (my > 0.3) input.keys.add('KeyS'); else input.keys.delete('KeyS');
-    if (this.buttons.gas) input.keys.add('KeyW'); else if (my >= -0.3) input.keys.delete('KeyW');
-    if (this.buttons.brake) input.keys.add('KeyS');
-    if (this.buttons.handbrake) input.keys.add('Space'); else input.keys.delete('Space');
+    setKey('KeyA', mx < -0.3);
+    setKey('KeyD', mx > 0.3);
+    setKey('KeyW', my < -0.3 || this.buttons.gas);
+    setKey('KeyS', my > 0.3 || this.buttons.brake);
+    setKey('Space', this.buttons.handbrake);
     input.mouse.right = this.buttons.fire;
     if (this.buttons.fire && !this._fireLatch) {
       input.leftClicked = true;
@@ -129,7 +143,7 @@ export class TouchControls {
     if (this.look.dx || this.look.dy) {
       input.mouse.dx += this.look.dx;
       input.mouse.dy += this.look.dy;
-      input.locked = true;
+      if (!input.locked) this.touchLook = true; // per-frame look, no pointer lock
       this.look.dx = 0;
       this.look.dy = 0;
     }

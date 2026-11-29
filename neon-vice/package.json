@@ -7,6 +7,9 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "test": "node tests/sim.test.mjs",
+    "test:dom": "node tests/dom/run.cjs",
+    "single": "python3 scripts/bundle-single.py",
+    "verify": "npm test && npm run test:dom && npm run single",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 5173",
     "serve": "python3 -m http.server 5173 --bind 0.0.0.0 --directory dist"
@@ -15,6 +18,8 @@
     "three": "0.170.0"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
     "vite": "^5.4.11"
   }
 }
