@@ -3,7 +3,7 @@ extends Node3D
 ## Spawns and recycles traffic cars around the player so the streets never look
 ## empty and the scene never grows without limit.
 
-@export var car_scene: PackedScene
+@export var car_scene: PackedScene = preload("res://scenes/vehicles/traffic_car.tscn")
 @export var max_cars: int = 12
 @export var spawn_radius: float = 90.0
 @export var despawn_radius: float = 170.0

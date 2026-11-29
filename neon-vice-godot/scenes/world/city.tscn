@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://cineonvicecity01"]
+[gd_scene load_steps=6 format=3 uid="uid://cineonvicecity01"]
 
 [ext_resource type="Script" path="res://scripts/world/city_builder.gd" id="1_city"]
 [ext_resource type="Script" path="res://scripts/world/atmosphere.gd" id="2_env"]
 [ext_resource type="PackedScene" path="res://scenes/vehicles/car.tscn" id="3_car"]
 [ext_resource type="Script" path="res://scripts/vehicles/player_controller.gd" id="4_ctrl"]
+[ext_resource type="Script" path="res://scripts/world/traffic_manager.gd" id="5_traffic"]
 
 [node name="City" type="Node3D"]
 
@@ -26,6 +27,7 @@ light_energy = 0.35
 script = ExtResource("1_city")
 
 [node name="Traffic" type="Node3D" parent="."]
+script = ExtResource("5_traffic")
 
 [node name="Parked" type="Node3D" parent="."]
 
