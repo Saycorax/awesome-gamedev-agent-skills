@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>NEON VICE — Open World</title>
+<link rel="stylesheet" href="./src/ui/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene"></canvas>
+
+    <!-- ============ HUD ============ -->
+    <div id="hud" class="hidden">
+      <div id="vignette"></div>
+      <div id="damageFlash"></div>
+
+      <header id="hudTop">
+        <div id="minimapWrap">
+          <canvas id="minimap" width="230" height="230"></canvas>
+          <div id="minimapFrame"></div>
+          <div id="areaName">VICE BEACH</div>
+        </div>
+        <div id="hudTopRight">
+          <div id="wantedRow" class="empty"></div>
+          <div id="money">$0</div>
+        </div>
+      </header>
+
+      <div id="missionBox" class="hidden">
+        <div id="missionTitle"></div>
+        <div id="missionObjective"></div>
+        <div id="missionTimer"></div>
+      </div>
+
+      <div id="notifyStack"></div>
+
+      <footer id="hudBottom">
+        <div id="healthWrap">
+          <div id="healthBar"><div id="healthFill"></div></div>
+          <div id="healthLabel">HEALTH</div>
+        </div>
+        <div id="radioChip">
+          <span id="radioDot"></span>
+          <span id="radioName">SUNSET FM</span>
+        </div>
+        <div id="speedWrap" class="hidden">
+          <div id="speedValue">0</div>
+          <div id="speedUnit">KM/H</div>
+          <div id="gear">D</div>
+        </div>
+      </footer>
+
+      <div id="crosshair"></div>
+      <div id="prompt" class="hidden"></div>
+      <div id="interactHint" class="hidden"></div>
+    </div>
+
+    <!-- ============ START / MENU ============ -->
+    <div id="startScreen">
+      <div class="grain"></div>
+      <div class="sun"></div>
+      <div class="mountains"></div>
+      <div class="skyline"></div>
+      <div class="titleBlock">
+        <div class="kicker">A VICE CITY STORY</div>
+        <h1>NEON<span>VICE</span></h1>
+        <p class="tagline">Palm trees, bad decisions, and a full tank of gas.</p>
+
+        <div class="menuActions">
+          <button id="btnPlay" class="btn primary">START THE NIGHT</button>
+          <button id="btnContinue" class="btn hidden">CONTINUE</button>
+          <button id="btnHelp" class="btn ghost">CONTROLS</button>
+        </div>
+        <div id="startStatus" class="status">building the city…</div>
+      </div>
+
+      <div id="helpPanel" class="panel hidden">
+        <h2>CONTROLS</h2>
+        <div class="keys">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move / Drive</span></div>
+          <div><kbd>SHIFT</kbd><span>Sprint / Nitro</span></div>
+          <div><kbd>SPACE</kbd><span>Handbrake (drift)</span></div>
+          <div><kbd>F</kbd><span>Enter / exit vehicle</span></div>
+          <div><kbd>E</kbd><span>Interact / start mission</span></div>
+          <div><kbd>MOUSE</kbd><span>Look around</span></div>
+          <div><kbd>RIGHT CLICK</kbd><span>Aim weapon</span></div>
+          <div><kbd>LEFT CLICK</kbd><span>Fire</span></div>
+          <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>Radio station</span></div>
+          <div><kbd>R</kbd><span>Snap camera behind</span></div>
+          <div><kbd>H</kbd><span>Horn</span></div>
+          <div><kbd>M</kbd><span>Mute audio</span></div>
+          <div><kbd>ESC</kbd><span>Pause / release mouse</span></div>
+        </div>
+        <button id="btnHelpClose" class="btn ghost">BACK</button>
+      </div>
+    </div>
+
+    <!-- ============ PAUSE ============ -->
+    <div id="pauseScreen" class="hidden">
+      <h2>PAUSED</h2>
+      <button id="btnResume" class="btn primary">RESUME</button>
+      <button id="btnControls" class="btn ghost">CONTROLS</button>
+      <button id="btnReset" class="btn ghost">RESTART CITY</button>
+      <p class="tiny">Click RESUME to lock the mouse again.</p>
+    </div>
+
+    <!-- ============ BIG MESSAGE (WASTED / BUSTED) ============ -->
+    <div id="bigMessage" class="hidden"><span></span></div>
+
+    <div id="loading">
+      <div class="loadBar"><div class="loadFill" id="loadFill"></div></div>
+      <div class="loadText" id="loadText">loading…</div>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
