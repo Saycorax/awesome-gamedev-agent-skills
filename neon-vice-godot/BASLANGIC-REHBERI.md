@@ -97,6 +97,30 @@ Beklenen: koyu bir arka plan üzerinde ortada **NEON VICE** yazısı, altında
 
 ---
 
+## 3.5. Ekranda ne görmen gerekiyor? (kontrol noktası)
+
+Oyun açılınca **aynen bunları** görmelisin. Görüyorsan devam et; görmüyorsan
+alttaki tabloya bak.
+
+| Nerede | Ne görünür | Değilse |
+| --- | --- | --- |
+| Sol üst | `$500` yazısı | HUD gelmedi → `ESC`'ye bas, menü kapanmıyorsa F5 ile yeniden başlat |
+| Sağ alt | Büyük hız rakamı `0` + `KM/H` + `D` + `SENTINEL` | HUD yok → aynı sorun |
+| Üst orta | "Drive to the glowing marker first" gibi bir hedef yazısı | Görev sistemi yüklenmedi |
+| Ortada | Altın renkli **ışık sütunu** (görev işaretçisi) | Uzaktaysa görünmez → `W` ile ilerle |
+| Dünya | Mor/turuncu gün batımı, neon binalar, sarı taksiler | Sahne boşsa → Rendering = Forward+ |
+| Alt | `Output` paneli, kırmızı satır **yok** | Kırmızı varsa satırı kopyala, bana yapıştır |
+
+### Kontrol sırası (2 dakika)
+1. `W` basılı tut → araba **ilerlemeli**, hız rakamı artmalı.
+2. `A`/`D` → dönmeli. Dönmüyorsa oyun penceresine bir kez tıkla (klavye odağı).
+3. Işık sütununa yaklaş → üstte `E` uyarısı çıkmalı → `E` → ekranda **JOB 1/5 — WARM UP**.
+4. İşaretçinin içine gir (7 m) → **JOB COMPLETE** ve para `$500 → $800`.
+5. `ESC` → **PAUSED** menüsü → **CONTINUE** ile geri dön.
+
+Bu 5 adımın hepsi olduysa oyun doğru kurulmuş. Olmadıysa hangi adımda takıldığını
+yaz; dosya:satır bilgisiyle birlikte düzeltirim.
+
 ## 4. Bir şey ters giderse (en sık 6 sorun)
 
 | Belirti | Sebep ve çözüm |
