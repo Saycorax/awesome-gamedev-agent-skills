@@ -113,6 +113,7 @@ func run_tests() -> void:
     _section("jobs")
     check(not Jobs.active, "no job active at boot")
     check(Jobs.has_next(), "job chain has a first job")
+    check(Jobs.marker_visible(), "the first marker is visible from the start")
     main.debug_start_job()
     await process_frame
     check(Jobs.active, "job starts")

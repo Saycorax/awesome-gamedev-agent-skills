@@ -30,7 +30,7 @@ func _ready() -> void:
     traffic.car_scene = preload("res://scenes/vehicles/traffic_car.tscn")
     traffic.setup(spawn.origin, district.half_extent, district.cell, district.road_width)
     GameState.notice.emit("WASD to drive · SPACE to drift · E at the marker")
-    GameState.set_objective("Drive to the glowing marker and press E")
+    GameState.set_objective("Drive to the glowing marker")
 
 
 func _process(delta: float) -> void:
@@ -47,13 +47,18 @@ func _process(delta: float) -> void:
 
 
 func _try_start_job() -> void:
-    if Jobs.active or not Jobs.has_next() or not Jobs.marker_visible():
+    if Jobs.active:
+        return
+    if not Jobs.has_next():
+        GameState.notice.emit("Every job is done — nice night")
+        return
+    if not Jobs.marker_visible():
         return
     var distance := player_car.global_position.distance_to(Jobs.marker_position())
     if distance <= Jobs.GOAL_RADIUS + 3.0:
         Jobs.start_current()
     else:
-        GameState.notice.emit("Drive to the glowing marker first")
+        GameState.notice.emit("Drive to the glowing marker first — %.0f m away" % distance)
 
 
 func _respawn_car() -> void:

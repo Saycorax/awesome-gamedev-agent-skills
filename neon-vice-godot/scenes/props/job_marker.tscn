@@ -15,7 +15,7 @@ shading_mode = 0
 cull_mode = 2
 emission_enabled = true
 emission = Color(1, 0.76, 0.32, 1)
-emission_energy_multiplier = 2.0
+emission_energy_multiplier = 2.6
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_trigger"]
 height = 6.0
@@ -37,7 +37,7 @@ emission_energy_multiplier = 3.0
 [node name="JobMarker" type="Node3D"]
 
 [node name="Beam" type="MeshInstance3D" parent="."]
-position = Vector3(0, 13, 0)
+position = Vector3(0, 14, 0)
 cast_shadow = 0
 mesh = SubResource("CylinderMesh_beam")
 material_override = SubResource("StandardMaterial3D_glow")
@@ -48,10 +48,10 @@ mesh = SubResource("TorusMesh_ring")
 material_override = SubResource("StandardMaterial3D_ring")
 
 [node name="Light" type="OmniLight3D" parent="."]
-position = Vector3(0, 2.2, 0)
+position = Vector3(0, 3.0, 0)
 light_color = Color(1, 0.78, 0.42, 1)
-light_energy = 6.0
-omni_range = 18.0
+light_energy = 8.0
+omni_range = 26.0
 
 [node name="Area3D" type="Area3D" parent="."]
 collision_layer = 0

@@ -24,6 +24,7 @@ var _goal_reached := false
 var _stopwatch := 0.0
 var _chase_cool_timer := 0.0
 var _tour_stage := 0
+var _warning_cooldown := 0.0
 
 
 func setup(world_root: Node3D) -> void:
@@ -31,8 +32,10 @@ func setup(world_root: Node3D) -> void:
     if _marker == null or not is_instance_valid(_marker):
         _marker = MARKER_SCENE.instantiate()
         _world.add_child(_marker)
-    _marker.visible = false
     _points = _collect_points()
+    # the first marker is visible from the start: nothing to guess, drive and press E
+    _place_marker(0)
+    GameState.set_objective("Drive to the glowing marker and press E")
 
 
 func has_next() -> bool:
@@ -77,6 +80,8 @@ func start_current() -> void:
 
 
 func _process(delta: float) -> void:
+    _rotate_marker(delta)
+    _warning_cooldown = maxf(_warning_cooldown - delta, 0.0)
     if not active:
         return
     _stopwatch += delta
@@ -86,11 +91,29 @@ func _process(delta: float) -> void:
         if time_left <= 0.0:
             _finish(false, "Out of time")
             return
-    if _marker.visible:
-        _marker.rotate_y(delta * 1.4)
-        var p := _player_position()
-        if p != Vector3.INF and _marker.global_position.distance_to(p) < GOAL_RADIUS:
+    if _marker != null and _marker.visible and player_near_marker():
+        if job == JobIds.WARM_UP:
+            # the warm-up job *is* "reach the marker"
             _on_goal()
+        elif _warning_cooldown <= 0.0:
+            # every other job asks you to reach it deliberately
+            _warning_cooldown = 3.0
+            GameState.notice.emit("You are at the marker — press E to start %s" % current_name())
+
+
+func _rotate_marker(delta: float) -> void:
+    if _marker != null and _marker.visible:
+        _marker.rotate_y(delta * 1.4)
+
+
+## True while the player is inside the marker's goal radius. Used by the world
+## to prompt "press E" and by the tour job to detect a checkpoint.
+func player_near_marker() -> bool:
+    var p := _player_position()
+    if p == Vector3.INF:
+        return false
+    var here := _marker.global_position if _marker != null else Vector3.ZERO
+    return here.distance_to(p) < GOAL_RADIUS
 
 
 func _physics_process(delta: float) -> void:
@@ -137,6 +160,9 @@ func _finish(success: bool, reason: String = "") -> void:
     job_finished.emit(job, success)
     job += 1
     if has_next():
+        # show where the next job starts, so the player always has somewhere to go
+        _place_marker(0)
+        GameState.set_objective("Next: %s — drive to the marker and press E" % current_name())
         GameState.notice.emit("Next job: " + current_name())
 
 
