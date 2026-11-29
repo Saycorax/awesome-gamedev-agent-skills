@@ -22,24 +22,31 @@ neon-vice-godot/          ← bu klasörün TAMAMINI bilgisayarına indir
 └── README.md
 ```
 
-**İndirme yolu (seç birini):**
+**İndirme yolu — birini seç:**
 
-**A) GitHub'dan (önerilen)**
-1. `https://github.com/Saycorax/awesome-gamedev-agent-skills` adresine git.
-2. Dal (branch) listesinden `arena/e30ea79c-awesome-gamedev-agent-skills` seç.
-3. Sağ üstte yeşil **Code** düğmesi → **Download ZIP**.
-4. ZIP'i aç, içinden sadece `neon-vice-godot` klasörünü al, örneğin
-   `C:\oyunlar\neon-vice-godot` (Windows) veya `~/oyunlar/neon-vice-godot` (Mac/Linux).
+### 1) Tek dosya: proje ZIP'i (35 KB) ⭐ en kolay
+Aşağıdaki bağlantıyı **kopyala, tarayıcının adres çubuğuna yapıştır, Enter**.
+Dosya inmediyse sayfada sağ tık → **Bağlantıyı farklı kaydet**.
 
-> ZIP'te `neon-vice-godot/neon-vice-godot` gibi iç içe klasör görürsen sorun değil,
-> en içte `project.godot` dosyasının olduğu klasör doğru olandır.
+https://raw.githubusercontent.com/Saycorax/awesome-gamedev-agent-skills/arena/e30ea79c-awesome-gamedev-agent-skills/neon-vice-godot.zip
 
-**B) Hazır ZIP (en hızlısı):** repoda `neon-vice-godot.zip` dosyası duruyor
-(34 KB, 28 dosya). Onu indir, **aç**, içindeki `neon-vice-godot` klasörünü
-`C:\oyunlar\` altına koy. Hepsi bu.
+### 2) Tüm depo (dal seçili, ZIP)
+https://codeload.github.com/Saycorax/awesome-gamedev-agent-skills/zip/refs/heads/arena/e30ea79c-awesome-gamedev-agent-skills
 
-⚠️ **Klasörü masaüstünde bırakma**, düzenli bir yere koy (`C:\oyunlar\...`).
-Godot proje yolunu hatırlar; sonra klasörü taşırsan proje bulunamaz.
+ZIP'in içinde: `awesome-gamedev-agent-skills-arena-.../neon-vice-godot/` → içteki
+`neon-vice-godot` klasörünü al.
+
+### 3) Git ile (en sağlam)
+```bash
+git clone --branch arena/e30ea79c-awesome-gamedev-agent-skills --depth 1 https://github.com/Saycorax/awesome-gamedev-agent-skills.git
+```
+
+### 4) GitHub arayüzü
+Repoya gir → sol üstteki dal menüsünden **arena/e30ea79c-awesome-gamedev-agent-skills**
+seç (**bu adımı atlarsan dosyalar görünmez**) → `neon-vice-godot.zip` → sağ üstteki ↓.
+
+> Not: **Code → Download ZIP** düğmesi `main` dalını indirir; bu proje orada yok.
+> Bu yüzden 1., 2. veya 3. yolu kullan.
 
 ---
 
