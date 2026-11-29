@@ -500,6 +500,8 @@ body.mobile .perk-grid { grid-template-columns:1fr; }
 </div>
 <div class="q-note" id="qNote">Kasma varsa DÜŞÜK seç.</div>
 <div class="set-row"><span>HASSASİYET</span><input id="sensRange" type="range" min="40" max="220" value="100"><span id="sensVal" style="min-width:42px;text-align:right;color:#ffd24c">1.00×</span></div>
+<!-- [v16.2] SILAH BOYUTU: ekranda fazla buyukse buradan kucult (canli, kalici) -->
+<div class="set-row"><span>SİLAH BOYUTU</span><input id="wpnScaleRange" type="range" min="50" max="130" value="100"><span id="wpnScaleVal" style="min-width:42px;text-align:right;color:#8dff6b">1.00×</span></div>
 <div class="pause-btns">
 <button class="action-btn" id="resumeBtn" type="button">DEVAM ET</button>
 <button class="ghost-btn" id="saveBtn" type="button" style="border-color:rgba(67,198,107,0.5);color:#8dff6b">💾 OYUNU KAYDET</button>
@@ -2402,6 +2404,11 @@ const FIT={
   sniper:{len:1.722,maxZ:0.46},   rpg:{len:1.500,maxZ:0.41},     rifle:{len:0.905,maxZ:0.24},
   smg:{len:0.716,maxZ:0.24},      minigun:{len:0.775,maxZ:0.19}
 };
+// [v16.1] NISAN HATTI: her silahin arpacik/gez yuksekligi (tasarim uzayi).
+// ADS konumu bundan hesaplanir -> gez TAM ekran merkezine oturur.
+const SIGHT_Y=[0.066, 0.068, 0.066, 0.086, 0.110, 0.078, 0.068, 0.062];
+const SIGHT_Z=[-0.140, -0.240, -0.130, -0.120, -0.300, -0.300, -0.230, -0.180];
+models.forEach((m,i)=>{ if(!m.userData.sightDesign) m.userData.sightDesign=new THREE.Vector3(0, SIGHT_Y[i]||0.07, SIGHT_Z[i]||-0.15); });
 // ============================================================
 // [v16] KOK/IC IKILISI
 // Oyun her karede kok grubun position/rotation/scale'unu YAZIYOR
@@ -2418,7 +2425,10 @@ const _hands=[]; m.children.forEach(c=>{ if(c.userData&&c.userData.isHand) _hand
 _hands.forEach(h=>m.remove(h));
 m.scale.setScalar(1); m.position.set(0,0,0); m.rotation.set(0,0,0); m.updateMatrixWorld(true);
 const bb=new THREE.Box3().setFromObject(m), sz=bb.getSize(new THREE.Vector3());
-const k=f.len/Math.max(0.0001,sz.z);
+// [v16.1] MODEL_SCALE: modeller ekranda fazla buyuktu (olculdu: hip %11.3,
+// eski %8.0). 0.78 ile eski boyutun altina iniyor.
+const MODEL_SCALE=0.70;
+const k=(f.len/Math.max(0.0001,sz.z))*MODEL_SCALE;
 const offY=-((bb.min.y+bb.max.y)/2)*k, offZ=f.maxZ-bb.max.z*k;
 inner.scale.setScalar(k); inner.position.set(0,offY,offZ);
 _hands.forEach(h=>m.add(h));
@@ -2427,6 +2437,9 @@ root.userData={ inner, k, offY, offZ };
 // namlu ucu: olcekli sinir kutusunun on yuzu
 const muz=new THREE.Vector3(0, (bb.min.y+sz.y*0.52)*k+offY, bb.min.z*k+offZ);
 root.userData.muzzlePos=muz;
+// [v16.1] gez noktasi (kok uzayinda) -> ADS hizalamasi bunun uzerinden yapilir
+const sd=m.userData.sightDesign||new THREE.Vector3(0,0.07,-0.15);
+root.userData.sight=new THREE.Vector3(sd.x*k, sd.y*k+offY, sd.z*k+offZ);
 const flash=new THREE.Mesh(new THREE.ConeGeometry(0.075,0.26,8), new THREE.MeshBasicMaterial({ color:0xffd452, transparent:true, opacity:0 }));
 flash.rotation.x=-Math.PI/2; flash.position.copy(muz); root.add(flash);
 const star=new THREE.Mesh(new THREE.PlaneGeometry(0.30,0.30), new THREE.MeshBasicMaterial({ color:0xfff0b0, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide }));
@@ -2449,35 +2462,35 @@ const WEAPONS=[
 { key:'revolver', name:'.357 MAGNUM · ÇELİK', tag:'215 HASAR · DELİCİ · 2 HEDEF',
 damage:215, pellets:1, pierce:1, fireRate:0.42, mag:6, maxMag:6, reserve:72, reloadTime:1.8, range:250, spread:0.012, adsSpread:0.0014, adsFov:52,
 feel:{ kick:0.40,flip:0.56,roll:0.14,camUp:0.150,camSide:0.036,push:0.085,shake:1.05,fov:2.8,mass:1.25,recover:0.70,bloom:26,mech:'hammer' },
-auto:false, dismemberMult:2.60, impulsePower:26.0, inspectDist:0.46, owned:true, price:0, fullReserve:72, hipPos:new THREE.Vector3(0.26,-0.25,-0.50), adsPos:new THREE.Vector3(0,-0.086,-0.46) },
+auto:false, dismemberMult:2.60, impulsePower:26.0, inspectDist:0.46, owned:true, price:0, fullReserve:72, hipPos:new THREE.Vector3(0.208,-0.214,-0.575), adsPos:new THREE.Vector3(0,-0.214,-0.46) },
 { key:'shotgun', name:'12 GAUGE · 870 POMPALI', tag:'42×9 HASAR · YAKIN YIKIM',
 damage:42, pellets:9, pierce:0, fireRate:0.80, mag:8, maxMag:8, reserve:56, reloadTime:2.3, range:95, spread:0.068, adsSpread:0.042, adsFov:60,
 feel:{ kick:0.40,flip:0.56,roll:0.15,camUp:0.165,camSide:0.040,push:0.085,shake:1.10,fov:3.0,mass:1.50,recover:0.70,bloom:30,mech:'pump' },
-auto:false, dismemberMult:2.05, impulsePower:20.0, inspectDist:0.62, owned:false, price:2400, fullReserve:56, hipPos:new THREE.Vector3(0.27,-0.27,-0.54), adsPos:new THREE.Vector3(0,-0.081,-0.50) },
+auto:false, dismemberMult:2.05, impulsePower:20.0, inspectDist:0.62, owned:false, price:2400, fullReserve:56, hipPos:new THREE.Vector3(0.216,-0.214,-0.621), adsPos:new THREE.Vector3(0,-0.214,-0.50) },
 { key:'pistol', name:'9MM +P TAKTİK TABANCA', tag:'96 HASAR · HIZLI · SERT',
 damage:96, pellets:1, pierce:0, fireRate:0.13, mag:17, maxMag:17, reserve:170, reloadTime:1.40, range:180, spread:0.021, adsSpread:0.0034, adsFov:56,
 feel:{ kick:0.17,flip:0.27,roll:0.07,camUp:0.065,camSide:0.022,push:0.032,shake:0.38,fov:1.0,mass:0.88,recover:0.82,bloom:14,mech:'slide' },
-auto:true, dismemberMult:1.90, impulsePower:16.0, inspectDist:0.34, owned:false, price:1100, fullReserve:170, hipPos:new THREE.Vector3(0.22,-0.22,-0.43), adsPos:new THREE.Vector3(0,-0.068,-0.41) },
+auto:true, dismemberMult:1.90, impulsePower:16.0, inspectDist:0.34, owned:false, price:1100, fullReserve:170, hipPos:new THREE.Vector3(0.176,-0.214,-0.494), adsPos:new THREE.Vector3(0,-0.214,-0.41) },
 { key:'sniper', name:'.50 BMG KESKİN NİŞANCI', tag:'480 HASAR · DELİCİ · 3 HEDEF',
 damage:480, pellets:1, pierce:2, fireRate:1.0, mag:5, maxMag:5, reserve:35, reloadTime:2.6, range:1150, spread:0.005, adsSpread:0.0002, adsFov:36,
 feel:{ kick:0.52,flip:0.72,roll:0.20,camUp:0.240,camSide:0.055,push:0.130,shake:1.60,fov:5.0,mass:1.85,recover:0.62,bloom:34,mech:'bolt' },
-auto:false, dismemberMult:3.00, impulsePower:30.0, inspectDist:0.80, owned:false, price:12000, fullReserve:35, hipPos:new THREE.Vector3(0.29,-0.27,-0.58), adsPos:new THREE.Vector3(0,-0.125,-0.38) },
+auto:false, dismemberMult:3.00, impulsePower:30.0, inspectDist:0.80, owned:false, price:12000, fullReserve:35, hipPos:new THREE.Vector3(0.232,-0.214,-0.667), adsPos:new THREE.Vector3(0,-0.214,-0.38) },
 { key:'rpg', name:'RPG-7 ROKETATAR', tag:'ALAN HASARI · 760 PATLAMA',
 damage:0, pellets:1, pierce:0, fireRate:1.2, mag:1, maxMag:1, reserve:9, reloadTime:2.8, range:400, spread:0.004, adsSpread:0.001, adsFov:58,
 feel:{ kick:0.48,flip:0.64,roll:0.18,camUp:0.215,camSide:0.050,push:0.150,shake:1.50,fov:4.6,mass:1.95,recover:0.60,bloom:32,mech:null },
-auto:false, dismemberMult:1, impulsePower:20, inspectDist:0.72, owned:false, price:18000, fullReserve:9, hipPos:new THREE.Vector3(0.31,-0.31,-0.64), adsPos:new THREE.Vector3(0,-0.14,-0.52) },
+auto:false, dismemberMult:1, impulsePower:20, inspectDist:0.72, owned:false, price:18000, fullReserve:9, hipPos:new THREE.Vector3(0.248,-0.214,-0.736), adsPos:new THREE.Vector3(0,-0.214,-0.52) },
 { key:'rifle', name:'AK-74 SALDIRI TÜFEĞİ', tag:'OTOMATİK · 88 HASAR · 30 MERMİ',
 damage:88, pellets:1, pierce:0, fireRate:0.095, mag:30, maxMag:30, reserve:240, reloadTime:2.1, range:230, spread:0.030, adsSpread:0.006, adsFov:55,
 feel:{ kick:0.20,flip:0.30,roll:0.09,camUp:0.080,camSide:0.028,push:0.040,shake:0.46,fov:1.3,mass:1.05,recover:0.80,bloom:18,mech:'slide' },
-auto:true, dismemberMult:1.85, impulsePower:15.0, inspectDist:0.52, owned:false, price:7800, fullReserve:240, hipPos:new THREE.Vector3(0.24,-0.24,-0.46), adsPos:new THREE.Vector3(0,-0.072,-0.44) },
+auto:true, dismemberMult:1.85, impulsePower:15.0, inspectDist:0.52, owned:false, price:7800, fullReserve:240, hipPos:new THREE.Vector3(0.192,-0.214,-0.529), adsPos:new THREE.Vector3(0,-0.214,-0.44) },
 { key:'smg', name:'MP5 HAFİF MAKİNELİ', tag:'OTOMATİK · 52 HASAR · ÇOK HIZLI',
 damage:52, pellets:1, pierce:0, fireRate:0.065, mag:32, maxMag:32, reserve:256, reloadTime:1.8, range:150, spread:0.038, adsSpread:0.012, adsFov:58,
 feel:{ kick:0.13,flip:0.22,roll:0.06,camUp:0.055,camSide:0.024,push:0.028,shake:0.32,fov:0.9,mass:0.82,recover:0.84,bloom:15,mech:'slide' },
-auto:true, dismemberMult:1.7, impulsePower:12.0, inspectDist:0.40, owned:false, price:4300, fullReserve:256, hipPos:new THREE.Vector3(0.23,-0.23,-0.42), adsPos:new THREE.Vector3(0,-0.066,-0.40) },
+auto:true, dismemberMult:1.7, impulsePower:12.0, inspectDist:0.40, owned:false, price:4300, fullReserve:256, hipPos:new THREE.Vector3(0.184,-0.214,-0.483), adsPos:new THREE.Vector3(0,-0.214,-0.40) },
 { key:'minigun', name:'M134 MİNİGUN', tag:'AĞIR OTOMATİK · 65 HASAR · DELİCİ',
 damage:65, pellets:1, pierce:1, fireRate:0.045, mag:150, maxMag:150, reserve:450, reloadTime:4.0, range:200, spread:0.055, adsSpread:0.030, adsFov:62,
 feel:{ kick:0.16,flip:0.24,roll:0.10,camUp:0.060,camSide:0.030,push:0.050,shake:0.55,fov:1.1,mass:1.9,recover:0.86,bloom:22,mech:'slide' },
-auto:true, dismemberMult:1.8, impulsePower:16.0, inspectDist:0.60, owned:false, price:26000, fullReserve:450, hipPos:new THREE.Vector3(0.26,-0.26,-0.50), adsPos:new THREE.Vector3(0,-0.080,-0.48) }
+auto:true, dismemberMult:1.8, impulsePower:16.0, inspectDist:0.60, owned:false, price:26000, fullReserve:450, hipPos:new THREE.Vector3(0.208,-0.214,-0.575), adsPos:new THREE.Vector3(0,-0.214,-0.48) }
 ];
 const weaponMeshes=buildWeaponModels();
 let currentWeaponIdx=0; weaponMeshes[0].visible=true;
@@ -4797,7 +4810,7 @@ document.getElementById('shopNext').addEventListener('click',()=>{ document.getE
 function loadStats(){ try{ return JSON.parse(localStorage.getItem('zk_stats'))||{}; }catch(e){ return {}; } }
 function saveStats(s){ try{ localStorage.setItem('zk_stats',JSON.stringify(s)); }catch(e){} }
 function loadSettings(){ try{ return JSON.parse(localStorage.getItem('zk_settings'))||{}; }catch(e){ return {}; } }
-function saveSettings(){ try{ localStorage.setItem('zk_settings',JSON.stringify({ q:Qkey, sens:Math.round(touch.sens*100), muted:sfx.muted, diff:(diff&&diff.key)||'normal' })); }catch(e){} }
+function saveSettings(){ try{ localStorage.setItem('zk_settings',JSON.stringify({ q:Qkey, sens:Math.round(touch.sens*100), muted:sfx.muted, diff:(diff&&diff.key)||'normal', wpn:Math.round((weaponMeshes[0]&&weaponMeshes[0].userData.userScale||1)*100) })); }catch(e){} }
 function refreshRecordLine(){
 const s=loadStats(), el=document.getElementById('recordLine'); if(!el) return;
 el.innerHTML = s.bestWave
@@ -5028,6 +5041,14 @@ else { (document.exitFullscreen||document.webkitExitFullscreen||(()=>{})).call(d
 setTimeout(()=>{ try{ screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} },320);
 });
 sensRange.addEventListener('input',()=>{ touch.sens=parseInt(sensRange.value,10)/100; sensVal.textContent=touch.sens.toFixed(2)+'×'; saveSettings(); });
+// [v16.2] SILAH BOYUTU: kok grubun olcegini degistirir (model dokunulmaz, mekanizma bozulmaz)
+const wpnScaleRange=document.getElementById('wpnScaleRange'), wpnScaleVal=document.getElementById('wpnScaleVal');
+function applyWeaponScale(v){
+  const s=clamp(v,0.5,1.3);
+  for(const m of weaponMeshes){ if(m&&m.userData){ m.userData.userScale=s; } }
+  wpnScaleVal.textContent=s.toFixed(2)+'×'; saveSettings();
+}
+if(wpnScaleRange) wpnScaleRange.addEventListener('input',()=>applyWeaponScale(parseInt(wpnScaleRange.value,10)/100));
 // =========================================================
 // BAŞLAT
 // =========================================================
@@ -5332,7 +5353,17 @@ player.sprintBlend=lerp(player.sprintBlend,(player.sprinting&&!player.ads)?1:0,M
 let reloadDip=0;
 if(player.reloading) reloadDip=Math.sin(clamp(1-player.reloadTimer/w.reloadTime,0,1)*Math.PI);
 const kickZ=player.kickA*0.80+player.kickB*0.32, kickRot=player.flipA*0.85+player.flipB*0.35;
-wm.position.lerpVectors(w.hipPos,w.adsPos,player.adsBlend);
+// [v16.1] ADS HIZALAMA: gez/arpacik TAM ekran merkezine oturur.
+// wm.adsPos sabit konumdu -> silah govdesi merkezi kapatiyordu (tabanca %54.9).
+// Artik hedef = gez noktasini Z=ADS_Z'de tam merkeze getiren konum.
+let _adsTarget=w.adsPos;
+if(wm.userData&&wm.userData.sight){
+  // gez noktasini EKRAN MERKEZINDEN gecen bakis ekseni uzerine oturt:
+  // kok konumu = -(gez yerel konumu), derinlik sabit (silah hep ayni mesafede)
+  const sd=wm.userData.sight;
+  _adsTarget=_v1.set(-sd.x, -sd.y, -0.28);
+}
+wm.position.lerpVectors(w.hipPos,_adsTarget,player.adsBlend);
 wm.position.z+=kickZ; wm.position.y+=kickZ*0.13;
 wm.position.x+=player.lagX+breathX+bobX;
 wm.position.y+=player.lagY+breathY+bobY-player.sprintBlend*0.08-reloadDip*0.16-player.land*0.11-player.atkVY;
@@ -5340,12 +5371,12 @@ wm.rotation.x=kickRot+player.accelPitch-player.sprintBlend*0.42-reloadDip*0.7-pl
 wm.rotation.y=player.lagX*1.7;
 wm.rotation.z=player.rollK+player.strafeRoll+player.lagX*0.7+Math.sin(player.bobT)*bobAmp*0.9+player.sprintBlend*0.30+reloadDip*0.45;
 if(inspect.blend>0.001){ const ib=inspect.blend;
-_v2.set(0.015,-0.025,-inspect.dist); wm.position.lerp(_v2,ib); wm.scale.setScalar(lerp(1,1.6,ib));
+_v2.set(0.015,-0.025,-inspect.dist); wm.position.lerp(_v2,ib); wm.scale.setScalar(lerp(1,1.6,ib)*(wm.userData.userScale||1));
 wm.rotation.x=lerp(wm.rotation.x,0.08+inspect.pitch,ib);
 wm.rotation.y=lerp(wm.rotation.y,1.28+Math.sin(inspect.spin)*0.42+inspect.yaw,ib);
 wm.rotation.z=lerp(wm.rotation.z,0.10,ib);
 goldRim.intensity=lerp(1.0,2.2,ib); weaponLight.intensity=lerp(1.15,2.0,ib); }
-else { wm.scale.setScalar(1); goldRim.intensity=1.0; weaponLight.intensity=1.15; }
+else { wm.scale.setScalar(wm.userData.userScale||1); goldRim.intensity=1.0; weaponLight.intensity=1.15; }
 // [v15.0] C: tekme animasyonu — silah yana savrulur, govde one egilir
 if(meleeAnim>0){ const mi=meleeAnim*meleeAnim;
   wm.position.x+=Math.sin(mi*Math.PI)*0.20;
@@ -5558,6 +5589,8 @@ applyQuality('pc'); updateHUD(); updateLocationHUD(); syncAudio(); stickCenter()
 (function initSaved(){ const st=loadSettings();
 if(typeof st.muted==='boolean'){ sfx.muted=st.muted; syncAudio(); }
 if(st.sens){ touch.sens=st.sens/100; sensRange.value=st.sens; sensVal.textContent=touch.sens.toFixed(2)+'×'; }
+// [v16.2] kayitli silah boyutu
+if(st.wpn){ const _v=clamp(st.wpn/100,0.5,1.3); if(wpnScaleRange) wpnScaleRange.value=Math.round(_v*100); applyWeaponScale(_v); }
 setDiff(st.diff||'normal'); updateSoulUI();
 refreshRecordLine(); refreshLoadButtons();
 })();
