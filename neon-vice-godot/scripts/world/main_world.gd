@@ -30,7 +30,6 @@ func _ready() -> void:
     traffic.car_scene = preload("res://scenes/vehicles/traffic_car.tscn")
     traffic.setup(spawn.origin, district.half_extent, district.cell, district.road_width)
     GameState.notice.emit("WASD to drive · SPACE to drift · E at the marker")
-    GameState.set_objective("Drive to the glowing marker")
 
 
 func _process(delta: float) -> void:

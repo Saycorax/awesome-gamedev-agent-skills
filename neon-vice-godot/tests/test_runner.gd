@@ -50,6 +50,10 @@ func run_tests() -> void:
         "traffic cars spawned (%d)" % (traffic.get_child_count() if traffic else 0))
 
     _section("driving")
+    # the player controller reads the keyboard every physics frame; with no
+    # keyboard in --headless it would zero whatever the test sets, so park it
+    if controller != null:
+        controller.set_controls_enabled(false)
     if car != null:
         # start from a known place: the district spawn, on the road
         car.respawn_at(main.get_node("City/District").spawn_transform())
@@ -83,6 +87,13 @@ func run_tests() -> void:
 
         car.steer_input = 0.0
         car.throttle_input = 0.0
+        # straighten up first so the braking test is not measuring a corner
+        car.respawn_at(Transform3D(Basis.IDENTITY, car.global_position + Vector3(0, 0.2, 0)))
+        for i in range(20):
+            await physics_frame
+        car.throttle_input = 1.0
+        for i in range(90):
+            await physics_frame
         var braking_from := car.speed_kmh
         car.throttle_input = -1.0
         for i in range(90):
@@ -102,6 +113,7 @@ func run_tests() -> void:
             await physics_frame
         check(car.speed_kmh < reverse_kmh, "coasting slows the car (%.0f -> %.0f)" % [reverse_kmh, car.speed_kmh])
         car.throttle_input = 0.0
+        car.handbrake = false
 
         var recover_target := Vector3(0, 0.6, 30)
         car.respawn_at(Transform3D(Basis.IDENTITY, recover_target))
@@ -114,10 +126,10 @@ func run_tests() -> void:
     check(not Jobs.active, "no job active at boot")
     check(Jobs.has_next(), "job chain has a first job")
     check(Jobs.marker_visible(), "the first marker is visible from the start")
+    check(GameState.money == 500, "money starts at 500 (got %d)" % GameState.money)
     main.debug_start_job()
     await process_frame
     check(Jobs.active, "job starts")
-    check(GameState.money == 500, "money starts at 500 (got %d)" % GameState.money)
 
     # finish job 0 by teleporting the car onto its marker
     if car != null:
@@ -125,6 +137,8 @@ func run_tests() -> void:
         car.respawn_at(Transform3D(Basis.IDENTITY, marker + Vector3(0, 0.6, 0)))
         for i in range(30):
             await process_frame
+            if not Jobs.active:
+                break
         check(not Jobs.active, "job 1 completes at the marker")
         check(GameState.money > 500, "job 1 paid out (money %d)" % GameState.money)
         check(Jobs.job == 1, "job chain advanced (now %d)" % Jobs.job)
