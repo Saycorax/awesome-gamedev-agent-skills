@@ -375,12 +375,14 @@ func _build_skyline() -> void:
 
 # ------------------------------------------------------------------ jobs
 func _build_spawn_markers() -> void:
+    # every marker sits on a road line (multiples of `cell`), never in a block
+    var lane := road_width * 0.25
     var spots := [
-        Vector3(-cell * 1.0, 0, cell * 1.0),
-        Vector3(cell * 1.0, 0, -cell * 0.6),
-        Vector3(0, 0, -cell * 1.2),
-        Vector3(-cell * 1.2, 0, 0),
-        Vector3(cell * 1.1, 0, cell * 1.1),
+        Vector3(0.0, 0, cell * 0.5),
+        Vector3(cell, 0, lane),
+        Vector3(-cell, 0, -cell),
+        Vector3(lane, 0, -cell * 1.5),
+        Vector3(0.0, 0, cell * 1.5),
     ]
     for p in spots:
         var marker := Marker3D.new()

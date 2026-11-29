@@ -100,7 +100,10 @@ func _spawn_parked(index: int) -> void:
     var line := roundf(randf_range(-_district_half, _district_half) / _cell) * _cell
     var along := randf_range(-_district_half + 8.0, _district_half - 8.0)
     var side := 1.0 if index % 2 == 0 else -1.0
-    var pos := Vector3(along, 0.0, line + _lane * 2.4 * side) if axis_x else Vector3(line + _lane * 2.4 * side, 0.0, along)
+    # park against the kerb: the road is 4·_lane wide, so 1.8·_lane keeps the
+    # car fully on the asphalt instead of up on the pavement
+    var kerb := _lane * 1.8 * side
+    var pos := Vector3(along, 0.0, line + kerb) if axis_x else Vector3(line + kerb, 0.0, along)
     var yaw := -PI * 0.5 if axis_x else 0.0
     car.respawn_at(Transform3D(Basis(Vector3.UP, yaw), pos))
     car.set_active(false)

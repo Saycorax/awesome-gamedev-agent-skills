@@ -180,6 +180,8 @@ func _physics_process(delta: float) -> void:
     # ---- 1. gravity, then the springs push back: the car settles at ride height
     velocity.y -= GRAVITY * delta
     grounded_wheels = _update_suspension(delta)
+    # never let a long frame or a kerb-hit fling the car into orbit
+    velocity.y = clampf(velocity.y, -20.0, 12.0)
 
     # the car is only driven by its tyres when at least two wheels touch down
     var grounded := grounded_wheels >= 2
