@@ -1,0 +1,76 @@
+[gd_scene load_steps=2 format=3 uid="uid://dneonvicepause01"]
+
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1_pause"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_pause")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Shade" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.02, 0.08, 0.82)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="Layout" type="VBoxContainer" parent="Root/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Root/Center/Panel/Layout"]
+layout_mode = 2
+theme_override_colors/font_shadow_color = Color(0.35, 0, 0.2, 1)
+theme_override_constants/shadow_offset_x = 4
+theme_override_constants/shadow_offset_y = 5
+theme_override_font_sizes/font_size = 64
+text = "NEON VICE"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Root/Center/Panel/Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.95, 0.8)
+theme_override_font_sizes/font_size = 18
+text = "WASD drive · SPACE handbrake · E start job · ESC pause"
+horizontal_alignment = 1
+
+[node name="ContinueButton" type="Button" parent="Root/Center/Panel/Layout"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "START THE NIGHT"
+
+[node name="RestartButton" type="Button" parent="Root/Center/Panel/Layout"]
+layout_mode = 2
+text = "RESTART PROGRESS"
+
+[node name="QuitButton" type="Button" parent="Root/Center/Panel/Layout"]
+layout_mode = 2
+text = "QUIT"
+
+[node name="Stats" type="Label" parent="Root/Center/Panel/Layout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.75, 0.9, 0.9)
+theme_override_font_sizes/font_size = 16
+text = ""
+horizontal_alignment = 1

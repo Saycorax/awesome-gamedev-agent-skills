@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="VehicleData" load_steps=2 format=3 uid="uid://dneonviceveh02"]
+
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle_data.gd" id="1_vd"]
+
+[resource]
+script = ExtResource("1_vd")
+display_name = "CABBIE"
+mass = 1150.0
+engine_force = 380.0
+brake_force = 32.0
+max_speed_kmh = 140.0
+steer_speed = 0.8
+steer_limit_deg = 34.0
+downforce = 700.0
+body_color = Color(1, 0.83, 0.3, 1)
+body_size = Vector3(1.95, 0.78, 4.5)
+cabin_size = Vector3(1.6, 0.6, 2.0)
+wheel_radius = 0.35
+wheel_width = 0.24

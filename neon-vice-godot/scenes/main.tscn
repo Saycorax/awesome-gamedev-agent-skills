@@ -1,0 +1,15 @@
+[gd_scene load_steps=5 format=3 uid="uid://bneonvicemain01"]
+
+[ext_resource type="PackedScene" path="res://scenes/world/city.tscn" id="1_city"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="2_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="3_pause"]
+[ext_resource type="Script" path="res://scripts/world/main_world.gd" id="4_world"]
+
+[node name="Main" type="Node3D"]
+script = ExtResource("4_world")
+
+[node name="City" parent="." instance=ExtResource("1_city")]
+
+[node name="HUD" parent="." instance=ExtResource("2_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("3_pause")]

@@ -1,0 +1,91 @@
+[gd_scene load_steps=7 format=3 uid="uid://dneonvicetraffic1"]
+
+[ext_resource type="Script" path="res://scripts/vehicles/traffic_car.gd" id="1_traffic"]
+[ext_resource type="Resource" path="res://data/vehicle_taxi.tres" id="2_data"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(1.95, 0.78, 4.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(1.0, 1.0, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glass"]
+albedo_color = Color(0.09, 0.12, 0.18, 0.72)
+metallic = 0.9
+roughness = 0.08
+transparency = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
+top_radius = 0.35
+bottom_radius = 0.35
+height = 0.24
+radial_segments = 12
+
+[node name="TrafficCar" type="VehicleBody3D"]
+collision_layer = 4
+collision_mask = 7
+mass = 1150.0
+script = ExtResource("1_traffic")
+data = ExtResource("2_data")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_body")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.46, 0)
+mesh = SubResource("BoxMesh_body")
+
+[node name="CabinMesh" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.86, -0.1)
+mesh = SubResource("BoxMesh_body")
+material_override = SubResource("StandardMaterial3D_glass")
+
+[node name="WheelFrontLeft" type="VehicleWheel3D" parent="."]
+position = Vector3(-0.84, 0.05, 1.35)
+use_as_steering = true
+use_as_traction = true
+wheel_radius = 0.35
+wheel_friction_slip = 3.0
+
+[node name="WheelFrontRight" type="VehicleWheel3D" parent="."]
+position = Vector3(0.84, 0.05, 1.35)
+use_as_steering = true
+use_as_traction = true
+wheel_radius = 0.35
+wheel_friction_slip = 3.0
+
+[node name="WheelBackLeft" type="VehicleWheel3D" parent="."]
+position = Vector3(-0.84, 0.05, -1.35)
+use_as_steering = false
+use_as_traction = true
+wheel_radius = 0.35
+wheel_friction_slip = 2.6
+
+[node name="WheelBackRight" type="VehicleWheel3D" parent="."]
+position = Vector3(0.84, 0.05, -1.35)
+use_as_steering = false
+use_as_traction = true
+wheel_radius = 0.35
+wheel_friction_slip = 2.6
+
+[node name="WheelMeshes" type="Node3D" parent="."]
+
+[node name="FL" type="MeshInstance3D" parent="WheelMeshes"]
+position = Vector3(-0.84, 0.35, 1.35)
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="FR" type="MeshInstance3D" parent="WheelMeshes"]
+position = Vector3(0.84, 0.35, 1.35)
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="BL" type="MeshInstance3D" parent="WheelMeshes"]
+position = Vector3(-0.84, 0.35, -1.35)
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("CylinderMesh_wheel")
+
+[node name="BR" type="MeshInstance3D" parent="WheelMeshes"]
+position = Vector3(0.84, 0.35, -1.35)
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("CylinderMesh_wheel")

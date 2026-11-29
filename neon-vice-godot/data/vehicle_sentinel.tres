@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="VehicleData" load_steps=2 format=3 uid="uid://dneonviceveh01"]
+
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle_data.gd" id="1_vd"]
+
+[resource]
+script = ExtResource("1_vd")
+display_name = "SENTINEL"
+mass = 1050.0
+engine_force = 420.0
+brake_force = 30.0
+max_speed_kmh = 165.0
+steer_speed = 0.9
+steer_limit_deg = 32.0
+downforce = 900.0
+body_color = Color(1, 0.18, 0.58, 1)
+body_size = Vector3(1.9, 0.7, 4.4)
+cabin_size = Vector3(1.55, 0.5, 1.9)
+wheel_radius = 0.36
+wheel_width = 0.26

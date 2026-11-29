@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b0b33"/>
+      <stop offset="0.55" stop-color="#a3296b"/>
+      <stop offset="1" stop-color="#ff8a4c"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3b0"/>
+      <stop offset="1" stop-color="#ff2d95"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="18" fill="url(#sky)"/>
+  <circle cx="64" cy="70" r="30" fill="url(#sun)"/>
+  <g stroke="#2a0f33" stroke-width="4">
+    <line x1="34" y1="70" x2="94" y2="70"/>
+    <line x1="36" y1="79" x2="92" y2="79"/>
+    <line x1="40" y1="88" x2="88" y2="88"/>
+    <line x1="46" y1="96" x2="82" y2="96"/>
+  </g>
+  <path d="M0 96 L24 72 L40 88 L58 62 L78 90 L98 68 L128 96 L128 128 L0 128 Z" fill="#120820"/>
+  <path d="M8 128 L8 108 L20 108 L20 118 L30 118 L30 100 L44 100 L44 128 Z" fill="#0a0512"/>
+  <path d="M96 128 L96 112 L108 112 L108 102 L120 102 L120 128 Z" fill="#0a0512"/>
+  <text x="64" y="122" font-family="Arial Black, sans-serif" font-size="14" fill="#22e6ff" text-anchor="middle">NEON VICE</text>
+</svg>

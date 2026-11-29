@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="VehicleData" load_steps=2 format=3 uid="uid://dneonviceveh03"]
+
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle_data.gd" id="1_vd"]
+
+[resource]
+script = ExtResource("1_vd")
+display_name = "INFERNUS"
+mass = 900.0
+engine_force = 520.0
+brake_force = 34.0
+max_speed_kmh = 205.0
+steer_speed = 1.0
+steer_limit_deg = 30.0
+downforce = 1400.0
+body_color = Color(0.13, 0.9, 1, 1)
+body_size = Vector3(1.95, 0.6, 4.5)
+cabin_size = Vector3(1.5, 0.45, 1.7)
+wheel_radius = 0.34
+wheel_width = 0.3
