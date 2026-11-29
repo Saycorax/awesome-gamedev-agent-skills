@@ -295,6 +295,20 @@ body.mobile .perk-grid { grid-template-columns:1fr; }
 #bossBar .bb-fill.f2 { background:linear-gradient(90deg,#b800ff,#ff2a6a,#ff8a2a); }
 #bossBar .bb-tag { font-size:9.5px; font-weight:900; letter-spacing:2px; color:#ffd24c;
   text-align:center; margin-top:3px; text-shadow:0 2px 5px #000; }
+/* ===== [v15.5] E · VURUS HİSSİ KATMANLARI (yeni, mevcut overlay'lere dokunmaz) ===== */
+#zFlash { position:fixed; inset:0; pointer-events:none; z-index:9; opacity:0;
+  background:radial-gradient(circle at 50% 50%, rgba(255,240,214,0.40) 0%, rgba(255,150,60,0.14) 24%, rgba(0,0,0,0) 52%);
+  mix-blend-mode:screen; }
+#zEdge { position:fixed; inset:0; pointer-events:none; z-index:10; opacity:0;
+  background:radial-gradient(circle at 50% 50%, rgba(190,0,0,0) 50%, rgba(215,12,12,0.50) 82%, rgba(110,0,0,0.92) 100%); }
+#zImpact { position:fixed; left:50%; top:50%; width:32px; height:32px; pointer-events:none; z-index:13;
+  opacity:0; transform:translate(-50%,-50%) rotate(45deg); will-change:transform,opacity; }
+#zImpact::before, #zImpact::after { content:''; position:absolute; background:#fff;
+  box-shadow:0 0 9px #ff2a2a, 0 0 24px rgba(255,40,40,0.60); }
+#zImpact::before { left:50%; top:0; width:3px; height:100%; margin-left:-1.5px; }
+#zImpact::after { top:50%; left:0; height:3px; width:100%; margin-top:-1.5px; }
+#zImpact.head::before, #zImpact.head::after { background:#ffe27a;
+  box-shadow:0 0 12px #ffae00, 0 0 28px rgba(255,150,0,0.65); }
 </style>
 </head>
 <body>
@@ -316,6 +330,9 @@ body.mobile .perk-grid { grid-template-columns:1fr; }
 </div>
 <div id="hitMarker"></div>
 <div id="dmgLayer"></div>
+<div id="zFlash"></div>
+<div id="zEdge"></div>
+<div id="zImpact"></div>
 <div id="nukeFlash"></div>
 <div id="nukeAlarm">
 <div class="nk-title">☢ NÜKLEER SALDIRI ☢</div>
@@ -702,6 +719,199 @@ const lp=this.ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.setValue
 const g=this.ctx.createGain(); g.gain.setValueAtTime(1.0,now); g.gain.exponentialRampToValueAtTime(0.001,now+2.4); s.connect(lp); lp.connect(g); g.connect(this.ctx.destination); s.start(now);
 const o=this.ctx.createOscillator(), og=this.ctx.createGain(); o.type='sine'; o.frequency.setValueAtTime(76,now); o.frequency.exponentialRampToValueAtTime(16,now+1.8);
 og.gain.setValueAtTime(0.95,now); og.gain.exponentialRampToValueAtTime(0.001,now+2.0); o.connect(og); og.connect(this.ctx.destination); o.start(now); o.stop(now+2.1); }
+
+// ============================================================
+// [v15.5] E · ATES SESI KATMANLARI (3 katman: crack + thump + tail)
+// Mevcut gunshot() AYNEN kalir; bu katmanlar ustune biner -> ses "dolu" olur.
+// ============================================================
+v15eShot(type){
+  if(!this.ctx) return;
+  const cfg=({
+    revolver:{cr:3100,th:150,de:0.15,v:0.30},
+    pistol:  {cr:4300,th:120,de:0.09,v:0.19},
+    shotgun: {cr:2350,th: 96,de:0.26,v:0.34},
+    sniper:  {cr:2850,th: 82,de:0.34,v:0.37},
+    rifle:   {cr:3600,th:132,de:0.13,v:0.24},
+    smg:     {cr:4700,th:150,de:0.07,v:0.16},
+    minigun: {cr:4500,th:162,de:0.06,v:0.15},
+    rpg:     {cr:2100,th: 70,de:0.40,v:0.35}
+  })[type]||{cr:3700,th:125,de:0.12,v:0.20};
+  const now=this.ctx.currentTime;
+  // 1) CRACK — kuru transient ("isirma" anı)
+  const s=this.ctx.createBufferSource(); s.buffer=this.noiseBuffer(cfg.de);
+  const hp=this.ctx.createBiquadFilter(); hp.type='highpass';
+  hp.frequency.setValueAtTime(cfg.cr,now); hp.frequency.exponentialRampToValueAtTime(Math.max(180,cfg.cr*0.32),now+cfg.de);
+  const g=this.ctx.createGain(); g.gain.setValueAtTime(cfg.v,now); g.gain.exponentialRampToValueAtTime(0.0006,now+cfg.de);
+  s.connect(hp); hp.connect(g); g.connect(this.ctx.destination); s.start(now);
+  // 2) THUMP — gövde, namlu ateşinin göğüste hissi
+  const o=this.ctx.createOscillator(), og=this.ctx.createGain(); o.type='sine';
+  o.frequency.setValueAtTime(cfg.th,now); o.frequency.exponentialRampToValueAtTime(27,now+0.22);
+  og.gain.setValueAtTime(cfg.v*1.55,now); og.gain.exponentialRampToValueAtTime(0.0006,now+0.24);
+  o.connect(og); og.connect(this.ctx.destination); o.start(now); o.stop(now+0.25);
+  if(isMobile) return;
+  // 3) TAIL — mekân yankisi (silah sesi "kesilmez", odaya yayilir)
+  const t=this.ctx.createBufferSource(); t.buffer=this.noiseBuffer(cfg.de*3.2);
+  const bp=this.ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=cfg.cr*0.12; bp.Q.value=1.5;
+  const tv=this.ctx.createGain(); tv.gain.setValueAtTime(0.0006,now);
+  tv.gain.linearRampToValueAtTime(cfg.v*0.32,now+0.03); tv.gain.exponentialRampToValueAtTime(0.0006,now+cfg.de*3.1);
+  t.connect(bp); bp.connect(tv); tv.connect(this.ctx.destination); t.start(now+0.02);
+}
+// [v15.5] ISABET SESI: ete giren merminin "tok" hissi (kill/head'de katman eklenir)
+v15eImpact(kind){
+  if(!this.ctx) return;
+  const now=this.ctx.currentTime;
+  const isHead=kind==='head', isKill=kind==='kill';
+  const s=this.ctx.createBufferSource(); s.buffer=this.noiseBuffer(0.13);
+  const lp=this.ctx.createBiquadFilter(); lp.type='lowpass';
+  lp.frequency.setValueAtTime(isHead?2600:1200,now); lp.frequency.exponentialRampToValueAtTime(180,now+0.12);
+  const g=this.ctx.createGain();
+  g.gain.setValueAtTime(isHead?0.30:0.22,now); g.gain.exponentialRampToValueAtTime(0.0006,now+0.13);
+  s.connect(lp); lp.connect(g); g.connect(this.ctx.destination); s.start(now);
+  const o=this.ctx.createOscillator(), og=this.ctx.createGain(); o.type='sine';
+  o.frequency.setValueAtTime(isKill?104:88,now); o.frequency.exponentialRampToValueAtTime(isKill?26:40,now+(isKill?0.28:0.16));
+  og.gain.setValueAtTime((isKill?0.34:0.18),now); og.gain.exponentialRampToValueAtTime(0.0006,now+(isKill?0.30:0.18));
+  o.connect(og); og.connect(this.ctx.destination); o.start(now); o.stop(now+(isKill?0.31:0.19));
+  if(isHead){ // metalik "cink" — kafatasi kirildi
+    const p=this.ctx.createOscillator(), pg=this.ctx.createGain(); p.type='triangle';
+    p.frequency.setValueAtTime(1850,now); p.frequency.exponentialRampToValueAtTime(1180,now+0.14);
+    pg.gain.setValueAtTime(0.16,now); pg.gain.exponentialRampToValueAtTime(0.0006,now+0.15);
+    p.connect(pg); pg.connect(this.ctx.destination); p.start(now); p.stop(now+0.16);
+  }
+}
+// [v15.5] PATLAMA ALT KATMANI: gövdeyi titreten sub-bass (mevcut explosion()'a eklenir)
+v15eBoomSub(power){
+  if(!this.ctx) return; const now=this.ctx.currentTime, k=clamp(power||1,0.3,1.6);
+  const o=this.ctx.createOscillator(), og=this.ctx.createGain(); o.type='sine';
+  o.frequency.setValueAtTime(46,now); o.frequency.exponentialRampToValueAtTime(15,now+0.75);
+  og.gain.setValueAtTime(0.52*k,now); og.gain.exponentialRampToValueAtTime(0.0006,now+0.80);
+  o.connect(og); og.connect(this.ctx.destination); o.start(now); o.stop(now+0.82);
+  const c=this.ctx.createBufferSource(); c.buffer=this.noiseBuffer(0.10);
+  const hp=this.ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1900;
+  const cg=this.ctx.createGain(); cg.gain.setValueAtTime(0.30*k,now); cg.gain.exponentialRampToValueAtTime(0.0006,now+0.10);
+  c.connect(hp); hp.connect(cg); cg.connect(this.ctx.destination); c.start(now);
+}
+// [v15.5] YARALANMA: iki vuruşlu kalp atışı (hasar "bedende" hissedilir)
+v15eHurt(){
+  if(!this.ctx) return; const now=this.ctx.currentTime;
+  for(let i=0;i<2;i++){ const t0=now+i*0.17, v=i?0.20:0.30;
+    const o=this.ctx.createOscillator(), og=this.ctx.createGain(); o.type='sine';
+    o.frequency.setValueAtTime(78-i*10,t0); o.frequency.exponentialRampToValueAtTime(34,t0+0.15);
+    og.gain.setValueAtTime(0.0006,t0); og.gain.linearRampToValueAtTime(v,t0+0.012);
+    og.gain.exponentialRampToValueAtTime(0.0006,t0+0.17);
+    o.connect(og); og.connect(this.ctx.destination); o.start(t0); o.stop(t0+0.18); }
+}
+}
+// ============================================================
+// [v15.5] E · VURUS HISSI CEKIRDEGI — yeni bagimsiz blok
+// Kademeli sarsinti + yonlu tepki + ekran geri bildirimi + hitstop.
+// Mevcut player.shake / flasHitMarker / bloodOverlay AYNEN korunur; ustune binder.
+// ============================================================
+const EFEEL={
+  maxShake:2.2,        // sarsinti tavani
+  decay:1.15,          // sarsinti sonum katsayisi (dusuk = daha uzun titresim)
+  hitstopKill:0.055,   // oldurme aninda zaman durmasi (sn)
+  hitstopHead:0.075,   // kafa vurusu: daha uzun
+  hitstopCD:0.18,      // hitstop'lar arasi min bosluk (ust uste binmesin)
+  impactDecay:7.0,     // isabet isareti kucultme hizi
+  flashDecay:16.0,     // namlu flas sonumu (otomatik ateste birikmesin)
+  edgeDecay:3.4        // yaralanma vinyeti sonumu
+};
+const ECAM={ x:0, vx:0, y:0, vy:0, kick:0, kickV:0, roll:0, rollV:0 };
+let _eImpactT=0, _eImpactSize=0, _eImpactKind='', _eLastStop=-99;
+const _eFlashEl=document.getElementById('zFlash');
+const _eEdgeEl=document.getElementById('zEdge');
+const _eImpactEl=document.getElementById('zImpact');
+// --- KADEMELI SARSINTI: silaha gore farkli, ads'te azaltilir ---
+function eShake(kind,power){
+  const k=power||1;
+  const add=({fire:0.28,heavy:0.62,melee:0.78,explode:1.35,hurt:0.70,land:0.30,kill:0.22})[kind]||0.25;
+  // [v15.5] TUR BASINA TAVAN: minigun surekli atinca sarsinti birikip tavana (2.2) yapisiyordu.
+  // Otomatik ates "sabit orta siddette titresim", tek agir atis "sert vurus" hissi verir.
+  const cap=({fire:1.15,heavy:1.55,melee:1.40,explode:EFEEL.maxShake,hurt:1.20,land:1.0,kill:1.10})[kind]||1.20;
+  player.shake=Math.min(cap,player.shake+add*k);
+  // yonlu tepki: kamerayi kisa sure yana/yukari it (sarsintidan ayri, spring ile doner)
+  ECAM.kickV+=({fire:0.55,heavy:1.15,melee:1.35,explode:2.4,hurt:1.7,land:0.5,kill:0.4})[kind]||0.5;
+  ECAM.rollV+=rand(-1,1)*(({fire:0.9,heavy:1.6,melee:2.0,explode:3.4,hurt:2.6,land:0.7,kill:0.6})[kind]||0.9)*k;
+}
+// --- HITSTOP: oldurme/kafa vurusunda kisa sure zaman durur ---
+function eHitstop(kind){
+  const t=performance.now()/1000;
+  if(t-_eLastStop<EFEEL.hitstopCD) return;
+  const d=kind==='head'?EFEEL.hitstopHead:(kind==='kill'?EFEEL.hitstopKill:(kind==='melee'?0.045:0));
+  if(d<=0) return;
+  _eLastStop=t;
+  eHitstop.queue.push({d, s:0.045});   // cok kisa, neredeyse donma
+}
+eHitstop.queue=[];
+function eHitstopUpdate(rdt){
+  const q=eHitstop.queue;
+  for(let i=q.length-1;i>=0;i--){ q[i].d-=rdt; if(q[i].d<=0) q.splice(i,1); }
+}
+// hitstop YALNIZCA dt'yi kisar (KISA, net bir "tok" hissi).
+// timeScale'e DOKUNMAZ: mevcut combo slow-mo'su 1.4 sn suruyor, hitstop ona binerse oyun donar.
+function eHitstopScale(){ const q=eHitstop.queue; if(!q.length) return 1;
+  let best=1; for(const e of q) if(e.s<best) best=e.s; return best; }
+// --- ISABET GOSTERGESI: merkezde beyaz capraz (kill/head'de buyuk + renkli) ---
+function eImpact(kind){
+  _eImpactKind=kind||'hit';
+  _eImpactSize=kind==='kill'?1.55:(kind==='head'?1.30:1.0);
+  _eImpactT=kind==='kill'?0.19:(kind==='head'?0.20:0.13);
+  if(_eImpactEl){ _eImpactEl.classList.toggle('head',_eImpactKind==='head'); }
+  try{ if(sfx&&sfx.ctx&&!sfx.muted) sfx.v15eImpact(_eImpactKind); }catch(e){}
+}
+// --- EKRAN GERI BILDIRIMI ---
+function eFlash(v){ if(_eFlashEl){ _eFlashEl.style.opacity=String(clamp(v,0,1)); _eFlashEl._v=clamp(v,0,1); } }
+function eEdge(v){ if(_eEdgeEl){ _eEdgeEl.style.opacity=String(clamp(v,0,1)); _eEdgeEl._v=clamp(v,0,1); } }
+function eFeelUpdate(rdt){
+  eHitstopUpdate(rdt);
+  // kamera tepkisi (spring)
+  ECAM.kickV+=-ECAM.kick*420*rdt; ECAM.kickV*=Math.max(0,1-9*rdt); ECAM.kick+=ECAM.kickV*rdt;
+  ECAM.kick=clamp(ECAM.kick,-0.30,0.30);
+  ECAM.rollV+=-ECAM.roll*380*rdt; ECAM.rollV*=Math.max(0,1-8*rdt); ECAM.roll+=ECAM.rollV*rdt;
+  ECAM.roll=clamp(ECAM.roll,-0.16,0.16);
+  // isabet isareti
+  if(_eImpactT>0){ _eImpactT-=rdt;
+    if(_eImpactEl){ const k=clamp(_eImpactT/(_eImpactKind==='kill'?0.19:0.13),0,1);
+      const sc=(0.68+_eImpactSize*0.55)*(1.0+(1-k)*0.30);
+      _eImpactEl.style.opacity=String(k);
+      _eImpactEl.style.width=(32*sc)+'px'; _eImpactEl.style.height=(32*sc)+'px'; }
+    if(_eImpactT<=0&&_eImpactEl) _eImpactEl.style.opacity='0';
+  }
+  // namlu flasi + yaralanma vinyeti
+  if(_eFlashEl&&_eFlashEl._v>0){ _eFlashEl._v=Math.max(0,_eFlashEl._v-rdt*EFEEL.flashDecay*0.16); _eFlashEl.style.opacity=String(_eFlashEl._v); }
+  if(_eEdgeEl&&_eEdgeEl._v>0){ _eEdgeEl._v=Math.max(0,_eEdgeEl._v-rdt*EFEEL.edgeDecay*0.35); _eEdgeEl.style.opacity=String(_eEdgeEl._v); }
+  // sarsinti sonumu (mevcut 2.4'ten yumusak: titresim daha uzun yasar)
+  if(player.shake>0.001) player.shake=Math.max(0,player.shake-rdt*EFEEL.decay);
+}
+// --- DISARIDAN GELEN OLAYLAR (cagri noktalari) ---
+function eOnShot(w){
+  const heavy=(w.key==='sniper'||w.key==='shotgun'||w.key==='revolver'||w.key==='rpg');
+  // [v15.5] ATES HIZI TELAFISI: minigun 0.045 sn'de bir atiyor; her atista ayni sarsinti
+  // birikip ekrani yikar. Kare basina eklenen sarsinti ~sabit kalsin diye olcekliyoruz.
+  const fr=Math.max(0.04,w.fireRate||0.2);
+  const k=clamp(fr/0.20,0.22,1.0);
+  eShake(heavy?'heavy':'fire', (heavy?1.0:0.72)*k);
+  eFlash((heavy?0.85:0.50)*k);
+  try{ if(sfx&&sfx.ctx&&!sfx.muted) sfx.v15eShot(w.key); }catch(e){}
+}
+function eOnMelee(hits){
+  if(!hits) return;
+  eShake('melee',Math.min(1.5,0.7+hits*0.18));
+  eEdge(0.16+hits*0.03);
+  eHitstop('melee');
+  eImpact('kill');
+}
+function eOnKill(head){
+  eShake('kill',1.0); eImpact(head?'head':'kill'); eHitstop(head?'head':'kill');
+}
+function eOnExplosion(power){
+  eShake('explode',power||1); eFlash(0.95); eEdge(0.30);
+  try{ if(sfx&&sfx.ctx&&!sfx.muted) sfx.v15eBoomSub(power||1); }catch(e){}
+}
+function eOnHurt(dmg,mx){
+  const k=clamp((dmg||10)/Math.max(1,(mx||100)*0.22),0.12,1.0);
+  eShake('hurt',0.8+k); eEdge(0.42+k*0.45);
+  try{ if(sfx&&sfx.ctx&&!sfx.muted) sfx.v15eHurt(); }catch(e){}
 }
 const sfx = new SoundFX();
 // =========================================================
@@ -3329,6 +3539,8 @@ if(!w.auto&&triggerLatched) return;
 if(w.mag<=0){ startReload(); return; }
 triggerLatched=true; w.mag--; player.fireTimer=w.fireRate;
 sfx.gunshot(w.key==='rpg'?'sniper':w.key);
+// [v15.5 E] silah atesi hissi: ses katmani + kademeli sarsinti + namlu flasi
+if(typeof eOnShot==='function') eOnShot(w);
 if(w.key==='pistol'||w.key==='shotgun'||w.key==='sniper'||w.key==='rifle'||w.key==='smg'||w.key==='minigun') ejectShell();
 const F=w.feel, adsMod=(player.ads||player.scopeLevel>0)?0.60:1.0, imp=adsMod*(1+player.heat*0.30);
 player.kickAV+=F.kick*imp*34; player.flipAV+=F.flip*imp*34;
@@ -3423,6 +3635,8 @@ const explosions=[];
 function triggerExplosion(x,z,radius=14,maxDmg=520){
 maxDmg*=(player.dmgMult||1);
 sfx.explosion(); player.shake=Math.max(player.shake,0.80); player.pushV+=1.4; player.camPV+=0.9;
+// [v15.5 E] patlama: sub-bass + kuvvetli sarsinti + ekran flasi
+if(typeof eOnExplosion==='function') eOnExplosion(clamp((maxDmg||520)/520,0.6,1.6));
 const s=new THREE.Mesh(new THREE.SphereGeometry(1,12,10), new THREE.MeshBasicMaterial({ color:0xff8822, transparent:true, opacity:0.9 }));
 s.position.set(x,1.2,z); scene.add(s); explosions.push({ mesh:s, radius, time:0, maxTime:0.38 });
 for(let i=zombies.length-1;i>=0;i--){
@@ -3665,6 +3879,8 @@ function meleeAttack(){
   }
   if(hits){
     flashHitMarker(killed>0);
+    // [v15.5 E] tekme hissi: agirlikli sarsinti + hitstop + kenar flasi
+    if(typeof eOnMelee==='function') eOnMelee(hits);
     if(dashKick) showKillBanner('🦵 UÇAN TEKME · '+hits+' HEDEF');
     else if(killed) showKillBanner('🦵 TEKME · '+killed+' İNDİ');
     if(typeof sfx.wet==='function') sfx.wet(0.3);
@@ -4186,6 +4402,8 @@ const base=(z.type&&z.type.money)||55;
 // Olculdu: D5'te 26967₺ (tum silahlar 26200₺) -> ilerleme 5 dalgada bitiyordu.
 const mult=1+Math.min(combo,COMBOMAX)*COMBOSTEP;
 addMoney(Math.round(base*mult*player.moneyMult*diff.money*ECON_GAIN));
+// [v15.5 E] oldurme hissi: kisa hitstop + isabet isareti (combo sistemine dokunmaz)
+if(typeof eOnKill==='function') eOnKill(combo%3===0);
 if(combo>=3&&combo%2===1) showKillBanner(combo+'x ÖLÜM SERİSİ!');
 if(combo%5===0) timeScale=Math.min(timeScale,0.3);
 if(Math.random()<0.28) spawnPickup(z.mesh.position.x,z.mesh.position.z);
@@ -4227,6 +4445,8 @@ if(gameOver) return;
 player.hp=Math.max(0,player.hp-dmg); player.shake=Math.max(player.shake,0.42);
 player.camRV+=rand(-1,1)*2.2; player.pushV+=0.7;
 bloodOverlay.style.opacity='0.85'; addScreenBlood(2,0.8); sfx.hurt(); updateHUD();
+// [v15.5 E] yaralanma: kalp atisi sesi + hasarla olceklenen kirmizi vinyet
+if(typeof eOnHurt==='function') eOnHurt(dmg,player.maxHp);
 // [v14 ADIM1] hasar yonu: kaynak verilmisse ok goster (verilmezse eski davranis aynen)
 const _hitI=clamp(dmg/Math.max(1,player.maxHp*0.25),0.15,1.6);
 if(srcX!==undefined&&srcZ!==undefined) showDmgDir(srcX,srcZ,_hitI);
@@ -4919,7 +5139,7 @@ requestAnimationFrame(animate);
 const rdt=Math.min((now-lastTime)/1000,0.05);
 timeScale=Math.min(1,timeScale+rdt*0.7);
 comboT-=rdt; if(comboT<=0) combo=0;   // [v15.3] COMBOTIME asagida uygulanir
-const dt=rdt*timeScale; lastTime=now;
+const dt=rdt*timeScale*(typeof eHitstopScale==='function'?eHitstopScale():1); lastTime=now;
 if(!fogWave){ timeOfDay+=rdt*DAY_SPEED; if(timeOfDay>=1) timeOfDay-=1; setTimeOfDay(timeOfDay); }
 fpsFrames++; fpsTimer+=rdt;
 if(fpsTimer>=0.5){ const f=Math.round(fpsFrames/fpsTimer); document.getElementById('fpsVal').textContent=f; fpsFrames=0; fpsTimer=0; }
@@ -5014,7 +5234,9 @@ spr(player,'push','pushV',140,16,h); spr(player,'land','landV',170,17,h); }
 player.kickA=clamp(player.kickA,-0.8,0.8); player.flipA=clamp(player.flipA,-1.1,1.1);
 player.camP=clamp(player.camP,-0.5,0.5); player.push=clamp(player.push,-0.3,0.35); player.land=clamp(player.land,-0.4,0.4);
 camera.position.set(player.pos.x,player.pos.y+bob-player.land*0.10-player.push*0.28,player.pos.z);
-camera.rotation.y=player.yaw+player.camY; camera.rotation.x=player.pitch+player.camP;
+// [v15.5 E] yonlu kamera tepkisi (sarsintidan bagimsiz, kendi spring'i ile doner)
+camera.rotation.y=player.yaw+player.camY;
+camera.rotation.x=player.pitch+player.camP+(typeof ECAM!=='undefined'?ECAM.kick*0.55:0);
 camera.getWorldDirection(_v1); camera.position.addScaledVector(_v1,-player.push);
 // [v14 ADIM1] vurus alinca kameraya kisa 'his' (spring ile sonumlenir)
 player.atkVX=lerp(player.atkVX,player.atkVXTarget,Math.min(1,dt*16));
@@ -5022,10 +5244,9 @@ player.atkVY=lerp(player.atkVY,player.atkVYTarget,Math.min(1,dt*16));
 player.atkVXTarget=lerp(player.atkVXTarget,0,Math.min(1,dt*5));
 player.atkVYTarget=lerp(player.atkVYTarget,0,Math.min(1,dt*5));
 if(player.shake>0.001){ const sh=player.shake;
-camera.rotation.z=rand(-0.03,0.03)*sh+player.camR+player.strafeRoll*0.35;
-camera.rotation.x+=rand(-0.012,0.012)*sh; camera.rotation.y+=rand(-0.012,0.012)*sh;
-player.shake=Math.max(0,player.shake-dt*2.4); }
-else camera.rotation.z=player.camR+player.strafeRoll*0.35;
+camera.rotation.z=rand(-0.045,0.045)*sh+player.camR+player.strafeRoll*0.35+(typeof ECAM!=='undefined'?ECAM.roll:0);
+camera.rotation.x+=rand(-0.020,0.020)*sh; camera.rotation.y+=rand(-0.020,0.020)*sh; }
+else camera.rotation.z=player.camR+player.strafeRoll*0.35+(typeof ECAM!=='undefined'?ECAM.roll:0);
 // Gölge throttle: autoUpdate kapalı seviyelerde (düşük/orta/perf) güneş hareketini periyodik yakala
 if(Q.shadow>0 && !renderer.shadowMap.autoUpdate){ shadowTick++;
 if(shadowTick%(Q.sEvery||2)===0) renderer.shadowMap.needsUpdate=true; }
@@ -5252,6 +5473,8 @@ bloodOverlay.style.opacity=String(Math.max(0,parseFloat(bloodOverlay.style.opaci
 sub('burning',()=>updateBurning(dt)); sub('rockets',()=>updateRockets(dt)); sub('fx',()=>updateFx(dt));
 sub('blood',()=>updateScreenBlood(rdt)); sub('dmgNum',()=>updateDmgNumbers(rdt)); sub('nuke',()=>updateNuke(rdt)); sub('beh',()=>zombiBehUpdate(rdt));  // [v14.8] dusman davranislari
 sub('dmgDir',()=>updateDmgDir(rdt)); sub('wave',()=>updateWaveBanner(rdt));
+// [v15.5 E] vurus hissi: hitstop + kamera spring + ekran geri bildirimi (bagimsiz sub)
+sub('feel',()=>{ if(typeof eFeelUpdate==='function') eFeelUpdate(rdt); });
 // [v15.0] C: melee / alt-atis surecleri (BAGIMSIZ cagri — zincire sokulmaz, v14.7e dersi)
 sub('melee',()=>{ if(meleeTimer>0) meleeTimer-=rdt; if(altTimer>0) altTimer-=rdt;
   if(meleeAnim>0){ meleeAnim=Math.max(0,meleeAnim-rdt*4.2); } });
