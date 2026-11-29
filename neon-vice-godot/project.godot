@@ -22,10 +22,13 @@ Jobs="*res://autoload/jobs.gd"
 
 [display]
 
-window/size/viewport_width=1600
-window/size/viewport_height=900
-window/size/window_width_override=1280
-window/size/window_height_override=720
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/mode=0
+window/size/window_width_override=1920
+window/size/window_height_override=1080
+window/size/resizable=true
+window/stretch/scale_mode="fractional"
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/vsync/vsync_mode=1

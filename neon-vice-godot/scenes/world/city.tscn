@@ -13,8 +13,8 @@ script = ExtResource("2_env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-14, 118, 0)
-light_color = Color(1, 0.74, 0.5, 1)
-light_energy = 1.9
+light_color = Color(1, 0.62, 0.42, 1)
+light_energy = 2.2
 shadow_enabled = true
 directional_shadow_max_distance = 180.0
 
@@ -32,13 +32,15 @@ script = ExtResource("5_traffic")
 [node name="Parked" type="Node3D" parent="."]
 
 [node name="PlayerCar" parent="." instance=ExtResource("3_car")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 72)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0.22, 57.4)
 
 [node name="CameraPivot" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, 80.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 3.6, 66)
 
 [node name="Camera3D" type="Camera3D" parent="CameraPivot"]
-fov = 72.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+current = true
+fov = 70.0
 near = 0.1
 far = 900.0
 

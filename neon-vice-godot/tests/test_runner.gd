@@ -31,7 +31,11 @@ func run_tests() -> void:
     check(GameState.player != null, "player registered in GameState")
     var car := GameState.player as Car
     check(car != null, "player is a Car")
-    check(car.mass > 500.0, "car has mass (%.0f)" % (car.mass if car else 0.0))
+    var controller := main.get_node_or_null("City/PlayerController") as PlayerController
+    check(controller != null, "player controller exists")
+    check(controller != null and controller.current_car() == car, "controller is attached to the player car")
+    check(car != null and car.data != null and car.data.mass > 500.0,
+        "car has mass (%.0f)" % (car.data.mass if car and car.data else 0.0))
 
     var builder := main.get_node_or_null("City/District")
     check(builder != null, "district built")
@@ -47,26 +51,64 @@ func run_tests() -> void:
 
     _section("driving")
     if car != null:
+        # start from a known place: the district spawn, on the road
+        car.respawn_at(main.get_node("City/District").spawn_transform())
+        for i in range(10):
+            await physics_frame
+        check(car.grounded_wheels >= 3, "all four wheels touch the road (%d)" % car.grounded_wheels)
+        check(car.global_position.y > 0.0 and car.global_position.y < 1.2,
+            "car rests at ride height (%.2f m)" % car.global_position.y)
+
         var start := car.global_position
         car.throttle_input = 1.0
+        car.steer_input = 0.0
         for i in range(120):
             await physics_frame
         var moved := car.global_position.distance_to(start)
-        check(moved > 3.0, "car accelerates when throttle is applied (%.1f m in 2 s)" % moved)
-        check(car.speed_kmh > 10.0, "speed reported (%.0f km/h)" % car.speed_kmh)
+        check(moved > 8.0, "car accelerates on throttle (%.1f m in 2 s)" % moved)
+        check(car.speed_kmh > 25.0, "speed builds up (%.0f km/h after 2 s)" % car.speed_kmh)
+        var forward_dot := (car.global_position - start).normalized().dot(-car.global_transform.basis.z)
+        check(forward_dot > 0.8, "the car drives forwards, not sideways (dot %.2f)" % forward_dot)
 
-        car.throttle_input = 0.0
+        # steering right must turn the nose to the player's right (+X side)
+        var heading := -car.global_transform.basis.z
+        var right_before := car.global_transform.basis.x
         car.steer_input = 1.0
-        var yaw_before := car.rotation.y
-        for i in range(60):
+        car.throttle_input = 0.4
+        for i in range(45):
             await physics_frame
-        check(absf(angle_difference(car.rotation.y, yaw_before)) > 0.05, "car steers (yaw changed)")
+        var heading_after := -car.global_transform.basis.z
+        var turned_right := (heading_after - heading).dot(right_before)
+        check(turned_right > 0.05, "D turns right (%.2f)" % turned_right)
 
         car.steer_input = 0.0
-        car.respawn_at(Transform3D(Basis.IDENTITY, Vector3(0, 1.4, 0)))
+        car.throttle_input = 0.0
+        var braking_from := car.speed_kmh
+        car.throttle_input = -1.0
+        for i in range(90):
+            await physics_frame
+        check(car.speed_kmh < braking_from - 10.0,
+            "S brakes (%.0f -> %.0f km/h)" % [braking_from, car.speed_kmh])
+
+        # keep holding S: from a standstill it must reverse
+        for i in range(120):
+            await physics_frame
+        check(car.is_reversing() and car.speed_kmh > 3.0,
+            "holding S reverses (%.0f km/h)" % car.speed_kmh)
+        # and releasing S must slow it down again
+        car.throttle_input = 0.0
+        var reverse_kmh := car.speed_kmh
+        for i in range(60):
+            await physics_frame
+        check(car.speed_kmh < reverse_kmh, "coasting slows the car (%.0f -> %.0f)" % [reverse_kmh, car.speed_kmh])
+        car.throttle_input = 0.0
+
+        var recover_target := Vector3(0, 0.6, 30)
+        car.respawn_at(Transform3D(Basis.IDENTITY, recover_target))
         await physics_frame
         await physics_frame
-        check(car.global_position.distance_to(Vector3(0, 1.4, 0)) < 1.5, "respawn places the car safely")
+        check(car.global_position.distance_to(recover_target) < 1.5, "respawn places the car safely")
+        check(car.global_position.y > 0.0, "respawn does not sink the car (%.2f m)" % car.global_position.y)
 
     _section("jobs")
     check(not Jobs.active, "no job active at boot")
@@ -79,7 +121,7 @@ func run_tests() -> void:
     # finish job 0 by teleporting the car onto its marker
     if car != null:
         var marker := Jobs.marker_position()
-        car.respawn_at(Transform3D(Basis.IDENTITY, marker + Vector3(0, 1.0, 0)))
+        car.respawn_at(Transform3D(Basis.IDENTITY, marker + Vector3(0, 0.6, 0)))
         for i in range(30):
             await process_frame
         check(not Jobs.active, "job 1 completes at the marker")
@@ -132,6 +174,11 @@ func run_tests() -> void:
         var dist := car.global_position.distance_to(before)
         check(dist < 4000.0, "car stayed near the district (%.0f m)" % dist)
     check(traffic.get_child_count() < 60, "traffic did not leak (%d nodes)" % traffic.get_child_count())
+    var stuck_traffic := 0
+    for child in traffic.get_children():
+        if child is Car and (child as Car).active and (child as Car).speed_kmh > 1.0:
+            stuck_traffic += 1
+    check(stuck_traffic >= 1, "traffic AI actually drives (%d moving)" % stuck_traffic)
 
 
 func _section(name: String) -> void:

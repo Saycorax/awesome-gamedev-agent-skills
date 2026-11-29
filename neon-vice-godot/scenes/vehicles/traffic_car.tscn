@@ -1,92 +1,98 @@
-[gd_scene load_steps=7 format=3 uid="uid://dneonvicetraffic1"]
+[gd_scene load_steps=9 format=3 uid="uid://dneonvicetraffic1"]
 
-[ext_resource type="Script" path="res://scripts/vehicles/traffic_car.gd" id="1_traffic"]
+[ext_resource type="Script" path="res://scripts/vehicles/traffic_car.gd" id="1_car"]
 [ext_resource type="Resource" path="res://data/vehicle_taxi.tres" id="2_data"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
-size = Vector3(1.95, 0.78, 4.5)
+size = Vector3(1.9, 0.75, 4.4)
 
 [sub_resource type="BoxMesh" id="BoxMesh_body"]
-size = Vector3(1.0, 1.0, 1.0)
+size = Vector3(1, 1, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glass"]
-albedo_color = Color(0.09, 0.12, 0.18, 0.72)
+albedo_color = Color(0.06, 0.09, 0.15, 0.82)
 metallic = 0.9
-roughness = 0.08
+roughness = 0.05
 transparency = 1
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
-top_radius = 0.35
-bottom_radius = 0.35
-height = 0.24
-radial_segments = 12
+top_radius = 0.34
+bottom_radius = 0.34
+height = 0.26
+radial_segments = 18
 
-[node name="TrafficCar" type="VehicleBody3D"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tyre"]
+albedo_color = Color(0.07, 0.07, 0.09, 1)
+roughness = 0.95
+
+[sub_resource type="SphereMesh" id="SphereMesh_rim"]
+radius = 0.17
+height = 0.34
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rim"]
+albedo_color = Color(0.78, 0.78, 0.84, 1)
+metallic = 1.0
+roughness = 0.25
+
+[node name="TrafficCar" type="CharacterBody3D"]
 collision_layer = 4
-collision_mask = 7
-mass = 1150.0
-script = ExtResource("1_traffic")
+collision_mask = 3
+script = ExtResource("1_car")
 data = ExtResource("2_data")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
 shape = SubResource("BoxShape3D_body")
 
 [node name="BodyMesh" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.6, 0)
+position = Vector3(0, 0.52, 0)
 mesh = SubResource("BoxMesh_body")
 
 [node name="CabinMesh" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.05, -0.1)
+position = Vector3(0, 1.1, -0.15)
 mesh = SubResource("BoxMesh_body")
 material_override = SubResource("StandardMaterial3D_glass")
-
-[node name="WheelFrontLeft" type="VehicleWheel3D" parent="."]
-position = Vector3(-0.84, 0.0, 1.35)
-use_as_steering = true
-use_as_traction = true
-wheel_radius = 0.35
-wheel_friction_slip = 3.0
-
-[node name="WheelFrontRight" type="VehicleWheel3D" parent="."]
-position = Vector3(0.84, 0.0, 1.35)
-use_as_steering = true
-use_as_traction = true
-wheel_radius = 0.35
-wheel_friction_slip = 3.0
-
-[node name="WheelBackLeft" type="VehicleWheel3D" parent="."]
-position = Vector3(-0.84, 0.0, -1.35)
-use_as_steering = false
-use_as_traction = true
-wheel_radius = 0.35
-wheel_friction_slip = 2.6
-
-[node name="WheelBackRight" type="VehicleWheel3D" parent="."]
-position = Vector3(0.84, 0.0, -1.35)
-use_as_steering = false
-use_as_traction = true
-wheel_radius = 0.35
-wheel_friction_slip = 2.6
 
 [node name="WheelMeshes" type="Node3D" parent="."]
 
 [node name="FL" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(-0.84, 0.0, 1.35)
+position = Vector3(-0.81, -0.2, -1.35)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("StandardMaterial3D_tyre")
+
+[node name="FLRim" type="MeshInstance3D" parent="WheelMeshes/FL"]
+mesh = SubResource("SphereMesh_rim")
+material_override = SubResource("StandardMaterial3D_rim")
 
 [node name="FR" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(0.84, 0.0, 1.35)
+position = Vector3(0.81, -0.2, -1.35)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("StandardMaterial3D_tyre")
 
-[node name="BL" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(-0.84, 0.0, -1.35)
-rotation = Vector3(0, 0, 1.5708)
-mesh = SubResource("CylinderMesh_wheel")
+[node name="FRRim" type="MeshInstance3D" parent="WheelMeshes/FR"]
+mesh = SubResource("SphereMesh_rim")
+material_override = SubResource("StandardMaterial3D_rim")
 
-[node name="BR" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(0.84, 0.0, -1.35)
+[node name="RL" type="MeshInstance3D" parent="WheelMeshes"]
+position = Vector3(-0.81, -0.2, 1.35)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("StandardMaterial3D_tyre")
+
+[node name="RLRim" type="MeshInstance3D" parent="WheelMeshes/RL"]
+mesh = SubResource("SphereMesh_rim")
+material_override = SubResource("StandardMaterial3D_rim")
+
+[node name="RR" type="MeshInstance3D" parent="WheelMeshes"]
+position = Vector3(0.81, -0.2, 1.35)
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("StandardMaterial3D_tyre")
+
+[node name="RRRim" type="MeshInstance3D" parent="WheelMeshes/RR"]
+mesh = SubResource("SphereMesh_rim")
+material_override = SubResource("StandardMaterial3D_rim")

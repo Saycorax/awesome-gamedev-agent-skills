@@ -56,8 +56,14 @@ func _make_environment() -> Environment:
     env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 
     env.ssao_enabled = true
-    env.ssao_radius = 1.6
-    env.ssao_intensity = 1.4
+    env.ssao_radius = 1.8
+    env.ssao_intensity = 1.6
+
+    # --- wet streets: screen-space reflections sell the rain-slicked look
+    env.ssr_enabled = true
+    env.ssr_max_steps = 48
+    env.ssr_fade_in = 0.2
+    env.ssr_fade_out = 2.0
 
     env.adjustment_enabled = true
     env.adjustment_contrast = 1.06

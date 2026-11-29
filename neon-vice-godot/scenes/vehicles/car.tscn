@@ -1,105 +1,114 @@
-[gd_scene load_steps=8 format=3 uid="uid://bneonvicecar01"]
+[gd_scene load_steps=9 format=3 uid="uid://bneonvicecar01"]
 
 [ext_resource type="Script" path="res://scripts/vehicles/car.gd" id="1_car"]
 [ext_resource type="Resource" path="res://data/vehicle_sentinel.tres" id="2_data"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
-size = Vector3(1.9, 0.6, 4.4)
+size = Vector3(1.9, 0.75, 4.4)
 
 [sub_resource type="BoxMesh" id="BoxMesh_body"]
-size = Vector3(1.0, 1.0, 1.0)
-
-[sub_resource type="BoxMesh" id="BoxMesh_cabin"]
-size = Vector3(1.0, 1.0, 1.0)
+size = Vector3(1, 1, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_glass"]
-albedo_color = Color(0.09, 0.12, 0.18, 0.72)
+albedo_color = Color(0.06, 0.09, 0.15, 0.82)
 metallic = 0.9
-roughness = 0.08
+roughness = 0.05
 transparency = 1
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_wheel"]
-top_radius = 0.36
-bottom_radius = 0.36
+top_radius = 0.34
+bottom_radius = 0.34
 height = 0.26
-radial_segments = 14
+radial_segments = 18
 
-[node name="Car" type="VehicleBody3D"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tyre"]
+albedo_color = Color(0.07, 0.07, 0.09, 1)
+roughness = 0.95
+
+[sub_resource type="SphereMesh" id="SphereMesh_rim"]
+radius = 0.17
+height = 0.34
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rim"]
+albedo_color = Color(0.78, 0.78, 0.84, 1)
+metallic = 1.0
+roughness = 0.25
+
+[node name="Car" type="CharacterBody3D"]
 collision_layer = 2
-collision_mask = 13
-mass = 1050.0
+collision_mask = 5
 script = ExtResource("1_car")
 data = ExtResource("2_data")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
 shape = SubResource("BoxShape3D_body")
 
 [node name="BodyMesh" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.55, 0)
+position = Vector3(0, 0.52, 0)
 mesh = SubResource("BoxMesh_body")
 
 [node name="CabinMesh" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.0, -0.15)
-mesh = SubResource("BoxMesh_cabin")
+position = Vector3(0, 1.1, -0.15)
+mesh = SubResource("BoxMesh_body")
 material_override = SubResource("StandardMaterial3D_glass")
-
-[node name="WheelFrontLeft" type="VehicleWheel3D" parent="."]
-position = Vector3(-0.82, 0.0, 1.32)
-use_as_steering = true
-use_as_traction = true
-wheel_radius = 0.36
-wheel_friction_slip = 3.0
-
-[node name="WheelFrontRight" type="VehicleWheel3D" parent="."]
-position = Vector3(0.82, 0.0, 1.32)
-use_as_steering = true
-use_as_traction = true
-wheel_radius = 0.36
-wheel_friction_slip = 3.0
-
-[node name="WheelBackLeft" type="VehicleWheel3D" parent="."]
-position = Vector3(-0.82, 0.0, -1.32)
-use_as_steering = false
-use_as_traction = true
-wheel_radius = 0.36
-wheel_friction_slip = 2.6
-
-[node name="WheelBackRight" type="VehicleWheel3D" parent="."]
-position = Vector3(0.82, 0.0, -1.32)
-use_as_steering = false
-use_as_traction = true
-wheel_radius = 0.36
-wheel_friction_slip = 2.6
 
 [node name="WheelMeshes" type="Node3D" parent="."]
 
 [node name="FL" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(-0.82, 0.0, 1.32)
+position = Vector3(-0.81, -0.2, -1.35)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("StandardMaterial3D_tyre")
+
+[node name="FLRim" type="MeshInstance3D" parent="WheelMeshes/FL"]
+mesh = SubResource("SphereMesh_rim")
+material_override = SubResource("StandardMaterial3D_rim")
 
 [node name="FR" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(0.82, 0.0, 1.32)
+position = Vector3(0.81, -0.2, -1.35)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("StandardMaterial3D_tyre")
 
-[node name="BL" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(-0.82, 0.0, -1.32)
+[node name="FRRim" type="MeshInstance3D" parent="WheelMeshes/FR"]
+mesh = SubResource("SphereMesh_rim")
+material_override = SubResource("StandardMaterial3D_rim")
+
+[node name="RL" type="MeshInstance3D" parent="WheelMeshes"]
+position = Vector3(-0.81, -0.2, 1.35)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("StandardMaterial3D_tyre")
 
-[node name="BR" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(0.82, 0.0, -1.32)
+[node name="RLRim" type="MeshInstance3D" parent="WheelMeshes/RL"]
+mesh = SubResource("SphereMesh_rim")
+material_override = SubResource("StandardMaterial3D_rim")
+
+[node name="RR" type="MeshInstance3D" parent="WheelMeshes"]
+position = Vector3(0.81, -0.2, 1.35)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
+material_override = SubResource("StandardMaterial3D_tyre")
 
-[node name="Headlights" type="SpotLight3D" parent="."]
-position = Vector3(0, 0.55, 2.1)
-light_energy = 3.0
-spot_range = 42.0
-spot_angle = 34.0
+[node name="RRRim" type="MeshInstance3D" parent="WheelMeshes/RR"]
+mesh = SubResource("SphereMesh_rim")
+material_override = SubResource("StandardMaterial3D_rim")
 
-[node name="EngineAudio" type="AudioStreamPlayer3D" parent="."]
-unit_size = 8.0
-max_distance = 60.0
+[node name="HeadlightL" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0.58, -2.06)
+light_color = Color(1, 0.95, 0.82, 1)
+light_energy = 4.0
+spot_range = 45.0
+spot_angle = 30.0
+shadow_enabled = false
+
+[node name="HeadlightR" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0.58, -2.06)
+light_color = Color(1, 0.95, 0.82, 1)
+light_energy = 4.0
+spot_range = 45.0
+spot_angle = 30.0
+shadow_enabled = false

@@ -100,7 +100,8 @@ Beklenen: koyu bir arka plan üzerinde ortada **NEON VICE** yazısı, altında
   `R` arabayı yola geri koy · `ESC` duraklat.
 - Oyun penceresini kapatmak: **F8** (veya pencereyi kapat).
 
-> İlk 5 saniyede araba havada düşüyor gibi görünürse normal — yola oturuyor.
+> Araba artık yolun üstünde doğuyor (ray süspansiyon kendini ayarlıyor),
+> "havadan düşme" yok. Yine de bir tuhaflık olursa `R` arabayı toparlar.
 
 ---
 
@@ -112,18 +113,23 @@ alttaki tabloya bak.
 | Nerede | Ne görünür | Değilse |
 | --- | --- | --- |
 | Sol üst | `$500` yazısı | HUD gelmedi → `ESC`'ye bas, menü kapanmıyorsa F5 ile yeniden başlat |
-| Sağ alt | Büyük hız rakamı `0` + `KM/H` + `D` + `SENTINEL` | HUD yok → aynı sorun |
-| Üst orta | "Drive to the glowing marker first" gibi bir hedef yazısı | Görev sistemi yüklenmedi |
+| Sağ alt | Koyu panel içinde büyük `0 km/h` + `D` | HUD yok → aynı sorun |
+| Sol üst altında | `SENTINEL` (araba adı) | Yoksa `data/vehicle_sentinel.tres` okunmamış |
+| Üst orta | "Drive to the glowing marker and press E" hedefi | Görev sistemi yüklenmedi |
 | Ortada | Altın renkli **ışık sütunu** (görev işaretçisi) | Uzaktaysa görünmez → `W` ile ilerle |
 | Dünya | Mor/turuncu gün batımı, neon binalar, sarı taksiler | Sahne boşsa → Rendering = Forward+ |
 | Alt | `Output` paneli, kırmızı satır **yok** | Kırmızı varsa satırı kopyala, bana yapıştır |
 
 ### Kontrol sırası (2 dakika)
-1. `W` basılı tut → araba **ilerlemeli**, hız rakamı artmalı.
+1. `W` basılı tut → araba **ilerlemeli**, hız paneli artmalı (2 s'de ~50 km/h).
 2. `A`/`D` → dönmeli. Dönmüyorsa oyun penceresine bir kez tıkla (klavye odağı).
-3. Işık sütununa yaklaş → üstte `E` uyarısı çıkmalı → `E` → ekranda **JOB 1/5 — WARM UP**.
-4. İşaretçinin içine gir (7 m) → **JOB COMPLETE** ve para `$500 → $800`.
-5. `ESC` → **PAUSED** menüsü → **CONTINUE** ile geri dön.
+3. `S` basılı tut → önce **fren** (hız 0'a iner), sonra durunca **geri gitmeli**.
+   Vites göstergesi `D` ↔ `R` diye değişmeli.
+4. `SPACE` + `A`/`D` → araba yan kaymalı (drift). Düz gidiyorsa sorun yok:
+   el freni kaymayı sadece hız varken hissettirir.
+5. Işık sütununa yaklaş → üstte uyarı çıkmalı → `E` → ekranda **JOB 1/5 — WARM UP**.
+6. İşaretçinin içine gir (7 m) → **JOB COMPLETE** ve para `$500 → $800`.
+7. `ESC` → **PAUSED** menüsü → **CONTINUE** ile geri dön.
 
 Bu 5 adımın hepsi olduysa oyun doğru kurulmuş. Olmadıysa hangi adımda takıldığını
 yaz; dosya:satır bilgisiyle birlikte düzeltirim.
@@ -136,7 +142,9 @@ yaz; dosya:satır bilgisiyle birlikte düzeltirim.
 | **"Parse Error: ... .gd"** satırı | Godot sürümün eski (4.7'den küçük) ya da dosya yarım kopyalanmış. 4.7 indir. |
 | **F5'e bastım, pencere açılmıyor** | Proje ayarlarında ana sahne yok. **Project → Project Settings → Application → Run → Main Scene** → `res://scenes/main.tscn` seç, kaydet. |
 | **Ekran tamamen siyah, HUD yok** | Menü açık olabilir: `ESC`'ye bas. Hâlâ siyahsa **Project → Project Settings → Rendering → Renderer** = `Forward+` olsun. |
-| **Araba hiç hareket etmiyor** | Oyun penceresine bir kez tıkla (klavye odağı pencerede olmalı), sonra `W`. |
+| **Araba hiç hareket etmiyor** | Oyun penceresine bir kez tıkla (klavye odağı pencerede olmalı), sonra `W`. Hâlâ duruyorsa `R`'ye bas (araba bir binaya/kaldırıma sıkışmış olabilir). |
+| **Araba takla attı / ters döndü** | 2 saniye bekle: otomatik toparlanır. Olmazsa `R`. |
+| **Pencere 1920×1080'den küçük** | Project Settings → Display → Window → Size → Viewport Width/Height = 1920 / 1080. |
 | **Hata penceresi: "Invalid call ... in base 'null instance'"** | Bunu bana yapıştır; ilk satırdaki dosya:satır numarası bana yeter. |
 
 **Hata mesajını nasıl kopyalarım?** Oyun penceresinin altında **Output** paneli var;
@@ -158,9 +166,16 @@ Hiç kod bilmeden yapabileceğin ilk değişiklikler — hepsi **Inspector** pan
 3. **F5** → yeni şehir. (Değişiklik sadece çalışma anında; kaydetmek için `Ctrl+S`.)
 
 ### B) Arabanın rengini ve gücünü değiştir (2 dk)
+Dosya: `data/vehicle_sentinel.tres` (Project panelinde `data` klasörü → çift tık).
+Inspector'da gruplar var: **Engine** (engine_force, brake_force, top_speed_ms),
+**Tyres** (friction_mu = viraj tutunması, handbrake_grip = drift kolaylığı),
+**Look** (body_color = renk, body_size = boyut). Bir değeri değiştir → `Ctrl+S` → F5.
+Daha güçlü bir araba için `engine_force = 14000`, daha kaygan bir araba için
+`friction_mu = 0.85` dene. Adımlar:
+
 1. **FileSystem** panelinde `data/vehicle_sentinel.tres` dosyasına çift tıkla.
-2. Sağda **Body Color**'dan rengi seç; **Engine Force** 420 → 700 yaparsan
-   araba hızlanır; **Max Speed Kmh** 165 → 250 yapar.
+2. Sağdaki Inspector'da **Look → Body Color**'dan rengi seç; **Engine → Engine
+   Force** 10000 → 14000 yaparsan araba belirgin şekilde hızlanır.
 3. Aynı dosyayı sağ tık → **Duplicate** ile kopyala, adını `vehicle_muscle.tres`
    yap; sonra `scenes/vehicles/car.tscn`'i aç, `Car` düğümünü seç, Inspector'da
    **Data** alanına yeni dosyayı sürükle.

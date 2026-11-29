@@ -91,11 +91,10 @@ func _on_big_message(text: String, kind: String) -> void:
 
 
 func _on_vehicle_changed(vehicle: Node, speed_kmh: float) -> void:
-    speed_label.text = "%d" % int(roundf(speed_kmh))
+    speed_label.text = "%d km/h" % int(roundf(speed_kmh))
     if vehicle is Car:
         var car_node := vehicle as Car
-        var reversing := car_node.linear_velocity.dot(car_node.global_transform.basis.z) < -0.5
-        gear_label.text = "R" if reversing else "D"
+        gear_label.text = "R" if car_node.is_reversing() else "D"
         if car_node.data != null:
             car_name.text = car_node.data.display_name
             car_name.visible = true

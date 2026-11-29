@@ -32,7 +32,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Root/Center"]
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(880, 0)
 layout_mode = 2
 
 [node name="Layout" type="VBoxContainer" parent="Root/Center/Panel"]
@@ -44,20 +44,20 @@ layout_mode = 2
 theme_override_colors/font_shadow_color = Color(0.35, 0, 0.2, 1)
 theme_override_constants/shadow_offset_x = 4
 theme_override_constants/shadow_offset_y = 5
-theme_override_font_sizes/font_size = 64
+theme_override_font_sizes/font_size = 92
 text = "NEON VICE"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="Root/Center/Panel/Layout"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.95, 0.8)
-theme_override_font_sizes/font_size = 18
-text = "WASD drive · SPACE handbrake · E start job · ESC pause"
+theme_override_font_sizes/font_size = 22
+text = "W A S D  drive   ·   SPACE  handbrake / drift   ·   E  start job   ·   R  recover car   ·   ESC  pause"
 horizontal_alignment = 1
 
 [node name="ContinueButton" type="Button" parent="Root/Center/Panel/Layout"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 text = "START THE NIGHT"
 
 [node name="RestartButton" type="Button" parent="Root/Center/Panel/Layout"]
@@ -71,6 +71,6 @@ text = "QUIT"
 [node name="Stats" type="Label" parent="Root/Center/Panel/Layout"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.75, 0.9, 0.9)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 18
 text = ""
 horizontal_alignment = 1
