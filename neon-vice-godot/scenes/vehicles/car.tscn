@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://data/vehicle_sentinel.tres" id="2_data"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
-size = Vector3(1.9, 0.7, 4.4)
+size = Vector3(1.9, 0.6, 4.4)
 
 [sub_resource type="BoxMesh" id="BoxMesh_body"]
 size = Vector3(1.0, 1.0, 1.0)
@@ -32,40 +32,41 @@ script = ExtResource("1_car")
 data = ExtResource("2_data")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 shape = SubResource("BoxShape3D_body")
 
 [node name="BodyMesh" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.42, 0)
+position = Vector3(0, 0.55, 0)
 mesh = SubResource("BoxMesh_body")
 
 [node name="CabinMesh" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.78, -0.15)
+position = Vector3(0, 1.0, -0.15)
 mesh = SubResource("BoxMesh_cabin")
 material_override = SubResource("StandardMaterial3D_glass")
 
 [node name="WheelFrontLeft" type="VehicleWheel3D" parent="."]
-position = Vector3(-0.82, 0.05, 1.32)
+position = Vector3(-0.82, 0.0, 1.32)
 use_as_steering = true
 use_as_traction = true
 wheel_radius = 0.36
 wheel_friction_slip = 3.0
 
 [node name="WheelFrontRight" type="VehicleWheel3D" parent="."]
-position = Vector3(0.82, 0.05, 1.32)
+position = Vector3(0.82, 0.0, 1.32)
 use_as_steering = true
 use_as_traction = true
 wheel_radius = 0.36
 wheel_friction_slip = 3.0
 
 [node name="WheelBackLeft" type="VehicleWheel3D" parent="."]
-position = Vector3(-0.82, 0.05, -1.32)
+position = Vector3(-0.82, 0.0, -1.32)
 use_as_steering = false
 use_as_traction = true
 wheel_radius = 0.36
 wheel_friction_slip = 2.6
 
 [node name="WheelBackRight" type="VehicleWheel3D" parent="."]
-position = Vector3(0.82, 0.05, -1.32)
+position = Vector3(0.82, 0.0, -1.32)
 use_as_steering = false
 use_as_traction = true
 wheel_radius = 0.36
@@ -74,22 +75,22 @@ wheel_friction_slip = 2.6
 [node name="WheelMeshes" type="Node3D" parent="."]
 
 [node name="FL" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(-0.82, 0.36, 1.32)
+position = Vector3(-0.82, 0.0, 1.32)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
 
 [node name="FR" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(0.82, 0.36, 1.32)
+position = Vector3(0.82, 0.0, 1.32)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
 
 [node name="BL" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(-0.82, 0.36, -1.32)
+position = Vector3(-0.82, 0.0, -1.32)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
 
 [node name="BR" type="MeshInstance3D" parent="WheelMeshes"]
-position = Vector3(0.82, 0.36, -1.32)
+position = Vector3(0.82, 0.0, -1.32)
 rotation = Vector3(0, 0, 1.5708)
 mesh = SubResource("CylinderMesh_wheel")
 

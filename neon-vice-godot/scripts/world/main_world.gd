@@ -35,7 +35,7 @@ func _process(_delta: float) -> void:
 
 
 func _try_start_job() -> void:
-    if Jobs.active or not Jobs.has_next():
+    if Jobs.active or not Jobs.has_next() or not Jobs.marker_visible():
         return
     if player_car == null:
         return

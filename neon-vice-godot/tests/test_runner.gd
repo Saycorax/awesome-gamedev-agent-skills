@@ -23,6 +23,8 @@ func run_tests() -> void:
     _section("boot")
     main = load("res://scenes/main.tscn").instantiate()
     root.add_child(main)
+    # the game boots into a paused start menu; tests drive gameplay directly
+    paused = false
     await process_frame
     await physics_frame
     check(main != null, "main scene instantiates")
