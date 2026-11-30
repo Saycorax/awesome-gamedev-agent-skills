@@ -2889,242 +2889,130 @@ beh:'spitter', spit:{ dmg:18, range:30, cd:[2.6,4.0], speed:28 } }   // uzaktan 
 const ZCACHE={};
 function zombieGeo(T){
 if(ZCACHE[T.id]) return ZCACHE[T.id];
-const B=T.bulk, mut=(T.kind==='mutant'||T.kind==='apex'), tit=T.titan, lord=T.lord;
-if(T.glb) return (ZCACHE[T.id]={});   // [v16.6] GLB turu: prosedurel govde uretilmez
+if(T.glb) return (ZCACHE[T.id]={});   // [v16.7] GLB turu: prosedurel govde uretilmez
+const B=T.bulk, mut=T.kind==='mutant'||T.kind==='apex';
 const mk=()=>({ skin:[], cloth:[], bone:[], dark:[], eye:[], metal:[] });
 const fin=b=>{ const o={}; for(const k in b) if(b[k].length) o[k]=mergeStatic(b[k]); return o; };
-// [v16.5] DETAY SEVIYESI YUKARI: kure cozunurlugu 12x9 (siluet artik puruzsuz)
-const SPH=(typeof ZSPH_LO!=='undefined')?ZSPH_LO:new THREE.SphereGeometry(1,12,9);
-const SPH16=new THREE.SphereGeometry(1,16,12);
-const CONE=new THREE.ConeGeometry(1,1,9);
-// [v16.5] yuzey bozucu: govdeyi hafif duzensizlestirir (gercek deri kivrimlari)
-function fuzz(list,geo,p,r,s,amp){ const m=geo.clone();
-  const pos=m.attributes.position;
-  for(let i=0;i<pos.count;i++){ pos.setXYZ(i, pos.getX(i)*(1+rand(-amp,amp)), pos.getY(i)*(1+rand(-amp,amp)), pos.getZ(i)*(1+rand(-amp,amp))); }
-  pos.needsUpdate=true; m.computeVertexNormals();
-  const M=new THREE.Matrix4().compose(new THREE.Vector3(p[0],p[1],p[2]),
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(r?r[0]:0,r?r[1]:0,r?r[2]:0)),
-    new THREE.Vector3(s?s[0]:1,s?s[1]:1,s?s[2]:1));
-  list.push(m.applyMatrix4(M)); }
-// [v16.5] sarkan deri / et parcasi (9-14 ucgen, pahali degil)
-function sag(list,geo,p,r,s,n){ for(let i=0;i<(n||5);i++){
-  fuzz(list,geo,[p[0]+rand(-s[0]*0.7,s[0]*0.7),p[1]+rand(-s[1]*0.85,s[1]*0.5),p[2]+rand(-s[2]*0.7,s[2]*0.7)],
-    [r?r[0]+rand(-0.5,0.5):rand(-0.5,0.5), r?r[1]:rand(-1,1), r?r[2]:rand(-0.5,0.5)],
-    [s[0]*rand(0.28,0.55), s[1]*rand(0.18,0.40), s[2]*rand(0.28,0.55)], 0.28); } }
-// [v16.5] ACIK YARA: koyu bosluk + cevresinde beyazlamis deri halkasi
-function wound(b,p,r,s){ gAdd(b.dark,SPH16,p,[r?r[0]:0,r?r[1]:0,r?r[2]:0],[s[0],s[1],s[2]]);
-  for(let i=0;i<4;i++){ const a=i/4*6.283;
-    gAdd(b.skin,SPH,[p[0]+Math.cos(a)*s[0]*0.95, p[1]+Math.sin(a)*s[1]*0.95, p[2]+s[2]*0.25],
-      [0,0,a],[s[0]*0.34,s[1]*0.34,s[2]*0.55]); } }
-const lathe=(pts,seg)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(Math.max(0.0015,p[0]),p[1])),seg||14);
 const P={};
-// ============================================================
-// [v16] CANAVAR ISTILASI · YENI MODELLER
-// Tasarim dili: "yanlis anatomi" — deriden tasan kemik, asiri uzun
-// parmaklar, iki sira dis, ici bos goz cukuru, curumus deri.
-// PIVOT NOKTALARI ve PARCA ADLARI [v14.4] ile AYNI: ragdoll,
-// kopma ve animasyon baglantilari hic degismez.
-// ============================================================
-
-// ===== LEFEN — ince, kemikli, kalca kemikleri deriden tasar =====
+// ===== LEĞEN + KUYRUK =====
 { const b=mk();
-gAdd(b.skin,lathe([[0.001,0.112],[0.082,0.104],[0.118,0.062],[0.132,0.014],[0.130,-0.038],[0.112,-0.086],[0.082,-0.122],[0.042,-0.148],[0.001,-0.156]],10),[0,0,0]);
-for(const s of [-1,1]){
-  gAdd(b.bone,SPH,[s*0.118,0.046,-0.010],[0.25,0,s*0.45],[0.058,0.026,0.040]);   // kalca kanadi (keskin)
-  gAdd(b.bone,SPH,[s*0.132,0.008,0.016],[0,0,s*0.4],[0.030,0.022,0.028]);
-  gAdd(b.skin,SPH,[s*0.070,-0.062,-0.070],null,[0.062,0.072,0.058]); }             // kemik ustu ince kas
-gAdd(b.bone,SPH,[0,-0.132,-0.052],[0.42,0,0],[0.036,0.042,0.028]);                 // kuyruk sokumu
-gAdd(b.skin,SPH,[0,-0.078,0.028],null,[0.052,0.064,0.048]);                        // sarkan kasik derisi
-gAdd(b.dark,SPH,[0,-0.012,0.040],null,[0.030,0.040,0.030]);                        // ic govde girintisi
-if(T.cloth!=='harness'){
-  gAdd(b.cloth,lathe([[0.001,0.116],[0.092,0.108],[0.126,0.066],[0.138,0.012],[0.132,-0.044],[0.110,-0.090],[0.078,-0.118]],9),[0,-0.004,0]);
-  gAdd(b.cloth,SPH,[0.088,-0.096,0.030],[0.2,0,0.5],[0.032,0.062,0.026]);           // yirtik pacasi
-  gAdd(b.cloth,SPH,[-0.070,-0.110,-0.020],[0.3,0,-0.4],[0.028,0.048,0.022]); }
-else { for(const s of [-1,1]) gAdd(b.metal,SPH,[s*0.126,0.028,0.004],[0,0,s*0.3],[0.020,0.070,0.016]); } // kayis
+gAdd(b.skin,ZU.sph,[0,0,0],null,[0.165*B,0.120,0.140*B]);
+gAdd(b.skin,ZU.sph,[-0.085,-0.040,-0.030],null,[0.085,0.090,0.085]);
+gAdd(b.skin,ZU.sph,[0.085,-0.040,-0.030],null,[0.085,0.090,0.085]);
+gAdd(b.bone,ZU.cone,[-0.105,0.030,-0.020],[0,0,1.1],[0.030,0.075,0.030]); // kalça kitin çıkıntı
+gAdd(b.bone,ZU.cone,[0.105,0.030,-0.020],[0,0,-1.1],[0.030,0.075,0.030]);
+// kuyruk (dekoratif, gövdeyle hareket eder)
+gAdd(b.skin,ZU.cyl,[0,-0.02,-0.14],[1.15,0,0],[0.050,0.17,0.050]);
+gAdd(b.skin,ZU.cyl,[0,-0.09,-0.27],[1.35,0,0],[0.034,0.17,0.034]);
+gAdd(b.bone,ZU.cone,[0,-0.17,-0.38],[1.5,0,0],[0.026,0.14,0.026]);        // kuyruk ucu dikeni
 P.pelvis=fin(b); }
-
-// ===== GOVDE — cokuk karIn, ACILMIS KABURGA, omurga zinciri =====
+// ===== GÖVDE (kabuklu, sırt dikenli) =====
 { const b=mk();
-gAdd(b.skin,lathe([[0.001,0.006],[0.104,0.020],[0.112,0.086],[0.106,0.160],[0.118,0.238],[0.146,0.306]],10),[0,0,0]); // karIn (cokuk)
-gAdd(b.skin,lathe([[0.146,0.306],[0.170,0.360],[0.182,0.424],[0.184,0.492],[0.172,0.552],[0.140,0.606],[0.104,0.664],[0.080,0.700]],10),[0,0,0]);
-// --- KABURGA: deriden tasan kemik yaylarI (govdenin onunde) ---
-for(let i=0;i<6;i++){ const y=0.286+i*0.052, w=0.150-Math.abs(i-2.2)*0.008;
-  for(const s of [-1,1]){
-    gAdd(b.bone,SPH,[s*w*0.66,y,0.104],[0,0,s*0.34],[0.052,0.013,0.020]);          // kaburga on
-    gAdd(b.bone,SPH,[s*w*0.94,y-0.014,0.052],[0,0,s*0.9],[0.040,0.012,0.018]); } } // kaburga yan
-gAdd(b.bone,lathe([[0.014,0.300],[0.016,0.500],[0.012,0.590]],8),[0,0,0.112]);      // gogus kemiGi (sternum)
-// --- OMURGA: tek tek omur (arkada, deri yirtilmis) ---
-for(let i=0;i<11;i++){ const y=0.062+i*0.056;
-  gAdd(b.bone,SPH,[0,y,-0.112],null,[0.030,0.020,0.026]);
-  gAdd(b.bone,SPH,[0,y+0.014,-0.132],[0.5,0,0],[0.012,0.024,0.014]); }              // diken cikinti
-// --- kurek kemigi ---
-for(const s of [-1,1]) gAdd(b.bone,SPH,[s*0.100,0.496,-0.106],[0.26,0,s*0.42],[0.062,0.026,0.020]);
-// --- kaslar (az, cunku deri kemige yapisik) ---
+gAdd(b.skin,gLimb(0.168*B,0.146*B,0.34,0.04,12),[0,0.645,-0.010]);
+gAdd(b.skin,ZU.sph,[0,0.470,0.010],null,[0.150*B,0.130,0.100]);           // üst göğüs kabuk
+gAdd(b.skin,ZU.sph,[0,0.335,0.050],null,[0.120,0.115,0.078]);            // karın segment
+if(T.kind==='brute') gAdd(b.skin,ZU.sph,[0,0.400,0.095],null,[0.168,0.150,0.120]); // dev göğüs
+// göğüs segment plakaları (kitin)
+for(let i=0;i<4;i++){ const yy=0.360+i*0.055; gAdd(b.skin,ZU.sph,[0,yy,0.090],null,[0.092-i*0.008,0.026,0.045]); }
+// dorsal omurga dikenleri (xeno sırtı)
+for(let i=0;i<5;i++){ const yy=0.340+i*0.072; gAdd(b.bone,ZU.cone,[0,yy,-0.120],[-1.25,0,0],[0.022,0.12+(i<2?0.03:0),0.022]); }
+// sırt tüpleri (mutant/dev)
+if(mut||T.kind==='brute') for(const s of [-1,1]){ for(let i=0;i<2;i++) gAdd(b.bone,ZU.cyl,[s*0.085,0.560-i*0.065,-0.110],[-0.4,0,0],[0.028,0.11,0.028]); }
+// omuzlar (kol yuvası ±0.300 korunur)
 for(const s of [-1,1]){
-  gAdd(b.skin,SPH,[s*0.176,0.404,-0.100],null,[0.052,0.112,0.048]);                 // sirt kasI
-  gAdd(b.skin,SPH,[s*0.090,0.560,-0.012],[0,0,s*0.5],[0.078,0.044,0.068]); }        // trapez (egik)
-// [v16.5] BOLGESEL SISKINLIK: kaburgalarin uzerinde duzensiz deri yumrulari
-for(let i=0;i<7;i++){ const y=0.300+i*0.040, sd=(i%2)?1:-1;
-  fuzz(b.skin,SPH,[sd*rand(0.055,0.115),y,rand(0.055,0.090)],[rand(-0.4,0.4),0,rand(-0.3,0.3)],
-    [rand(0.030,0.052),rand(0.024,0.040),rand(0.026,0.044)],0.22); }
-// [v16.5] ACIK YARALAR: gogus ve karinda 3 yara (koyu bosluk + beyazlamis deri)
-wound(b,[0.062,0.402,0.086],[0.2,0,0.3],[0.042,0.032,0.030]);
-wound(b,[-0.088,0.356,0.078],[-0.15,0,-0.25],[0.030,0.042,0.026]);
-wound(b,[0.018,0.196,0.086],[0.1,0,0.1],[0.034,0.026,0.024]);
-// [v16.5] SARKAN DERI: kaburga altindan ve karindan dokulen et parcalari
-sag(b.skin,SPH,[0,0.300,0.070],[0,0,0],[0.110,0.030,0.070],7);
-sag(b.skin,SPH,[0,0.230,0.060],[0,0,0],[0.090,0.030,0.060],5);
-// --- omuz: asimetrik, bir taraf cikik ---
-for(const s of [-1,1]){ const k=(s<0?1.16:0.86);                                    // SOL omuz cikik/daha buyuk
-  gAdd(b.skin,SPH,[s*0.202,0.566,0.000],[0,0,s*0.24],[0.094*k,0.080*k,0.086*k]);
-  gAdd(b.skin,SPH,[s*0.268,0.542,0.000],null,[0.070*k,0.072*k,0.074*k]);
-  if(s<0||T.armored) gAdd(b.bone,SPH,[s*0.226,0.604,-0.016],[0.3,0,s*0.6],[0.040,0.020,0.030]); } // omuz kemik dikeni
-// --- boyun: one egik, ince, girtlak cikik ---
-gAdd(b.skin,lathe([[0.078,0.612],[0.070,0.672],[0.062,0.738],[0.058,0.800],[0.060,0.850],[0.066,0.882]],9),[0,0,0.012]);
-gAdd(b.skin,SPH,[0,0.636,0.060],null,[0.022,0.034,0.024]);                          // girtlak (yutkunma)
-for(const s of [-1,1]) gAdd(b.bone,SPH,[s*0.036,0.700,0.030],[0.3,0,s*0.3],[0.012,0.058,0.014]); // boyun kirisi
-// --- GIYSI: parcalanmis, sarkan ---
-const cl=T.cloth;
-if(cl==='shirt'||cl==='rags'||cl==='jacket'){
-  const hem=cl==='rags'?0.180:(cl==='jacket'?0.150:0.130);
-  gAdd(b.cloth,lathe([[0.168,0.352],[0.184,0.420],[0.186,0.492],[0.174,0.552],[0.142,0.606],[0.108,0.650],[0.104,hem]],10),[0,0,0]);
-  // yirtik kenarlar (asagi sarkan kumas parcalari)
-  for(let i=0;i<5;i++){ const a=i/5*6.283;
-    gAdd(b.cloth,SPH,[Math.cos(a)*0.140,hem-0.040+rand(-0.02,0.02),Math.sin(a)*0.140],[rand(-0.2,0.2),0,rand(-0.2,0.2)],[0.030,0.062,0.024]); }
-  if(cl==='jacket') for(const s of [-1,1]) gAdd(b.cloth,SPH,[s*0.170,0.430,-0.060],[0,0,s*0.3],[0.052,0.110,0.048]); // ceket omuzu
-}
-if(cl==='harness'){ // deri kayis + metal halkalar (mutant/apex)
-  for(const s of [-1,1]) gAdd(b.cloth,SPH,[s*0.108,0.420,0.088],[0,0,s*0.30],[0.030,0.190,0.024]);
-  gAdd(b.metal,SPH,[0,0.400,0.116],null,[0.044,0.044,0.014]);
-}
-if(T.armored) for(let i=0;i<4;i++) gAdd(b.metal,SPH,[0,0.330+i*0.070,0.128],[0,0,0],[0.070-i*0.006,0.026,0.020]); // zIrh plakalar
+gAdd(b.skin,ZU.sph,[s*0.132,0.625,-0.015],null,[0.105*B,0.078,0.092]);
+gAdd(b.skin,ZU.sph,[s*0.300,0.600,0],null,[0.090*B,0.090,0.088]);        // omuz topu
+gAdd(b.bone,ZU.cone,[s*0.300,0.665,-0.020],[-0.3,0,s*0.3],[0.030,0.085,0.030]); } // omuz dikeni
+// UZUN boyun — torso tepesinden (0.73) kafaya (0.90+) kadar dolduruyor
+gAdd(b.skin,gLimb(0.058,0.080,0.14,0.03,10),[0,0.730,0.000]);          // boyun tabanı (omuza yayılır)
+gAdd(b.skin,ZU.cyl,[0,0.835,0.006],[0.12,0,0],[0.050,0.21,0.046]);     // uzun boyun kolonu
+gAdd(b.skin,ZU.cyl,[0,0.930,0.014],[0.16,0,0],[0.044,0.08,0.042]);     // boyun üst (kafaya bağlanır)
+for(let i=0;i<4;i++) gAdd(b.bone,ZU.sph,[0,0.760+i*0.052,-0.034],null,[0.022,0.020,0.018]); // boyun omurları
+if(T.armored) for(const s of [-1,1]) gAdd(b.metal,ZU.sph,[s*0.310,0.640,-0.010],null,[0.110,0.055,0.100]); // biyo-zırh
 P.torso=fin(b); }
-
-// ===== KAFA — uzun kafatasi, ici bos goz cukuru, iki sira dis, yirtik sac =====
+// ===== KAFA (uzun kafatası + ikinci iç çene) =====
 { const b=mk();
-gAdd(b.skin,SPH,[0,0.078,-0.006],null,[0.094*B,0.116,0.108]);                       // uzun kafatasi
-gAdd(b.skin,SPH,[0,0.046,-0.044],null,[0.086,0.092,0.090]);                         // arka kafa
-gAdd(b.skin,SPH,[0,0.086,0.058],null,[0.080,0.084,0.062]);                          // alin (cikik)
+gAdd(b.skin,ZU.sph,[0,0.130,0.010],null,[0.112,0.128,0.150]);            // kafatası
+gAdd(b.skin,ZU.sph,[0,0.150,-0.090],null,[0.098,0.108,0.130]);           // geriye uzanan dome
+gAdd(b.skin,ZU.sph,[0,0.150,-0.200],null,[0.066,0.072,0.110]);           // dome arka uç
+gAdd(b.skin,ZU.sph,[0,0.088,0.095],null,[0.088,0.082,0.082]);            // ön surat
+gAdd(b.skin,ZU.sph,[0,0.045,0.140],null,[0.062,0.055,0.078]);            // uzayan ağız bölgesi
+gAdd(b.dark,ZU.sph,[0,0.030,0.150],null,[0.050,0.035,0.056]);            // ağız boşluğu
+// KORKUNÇ SIRITIŞ — kenetli diş sırası, uçları yukarı kıvrık (parabol)
+gAdd(b.dark,ZU.box,[0,0.030,0.150],[0.1,0,0],[0.150,0.012,0.014]);     // sırıtış hattı (karanlık)
+for(let i=0;i<9;i++){ const t=(i-4)/4, gx=t*0.066, gy=0.044+t*t*0.050, gz=0.152-Math.abs(t)*0.022;
+gAdd(b.bone,ZU.box,[gx,gy,gz],[0.1,0,0],[0.011,0.030,0.009]); }        // üst diş sırası
+for(let i=0;i<9;i++){ const t=(i-4)/4, gx=t*0.063, gy=0.016+t*t*0.050, gz=0.150-Math.abs(t)*0.022;
+gAdd(b.bone,ZU.box,[gx,gy,gz],[0.1,0,0],[0.010,0.026,0.008]); }        // alt diş sırası (kenetli)
+// ikinci iç çene (xeno)
+gAdd(b.skin,ZU.cyl,[0,0.035,0.186],[1.4,0,0],[0.022,0.05,0.022]);
+for(let i=0;i<3;i++) gAdd(b.bone,ZU.cone,[(i-1)*0.013,0.030,0.216],[Math.PI,0,0],[0.004,0.024,0.004]);
+// BÜYÜK siyah gözler (oval, eğik, parlak) — klasik yaratık bakışı
 for(const s of [-1,1]){
-  gAdd(b.bone,SPH,[s*0.052,0.068,0.082],[0,0,s*0.24],[0.046,0.016,0.024]);          // kas kemeri (kemik)
-  // GOZ CUKURU: derin, neredeyse bos
-  gAdd(b.dark,SPH,[s*0.044,0.030,0.076],null,[0.036,0.036,0.034]);
-  gAdd(b.dark,SPH,[s*0.044,0.028,0.096],[0,0,s*0.2],[0.026,0.026,0.018]);
-  gAdd(b.eye,SPH,[s*0.044,0.028,0.104],null,[0.0072,0.0072,0.0052]);                 // kucuk, parlak bebek
-  gAdd(b.skin,SPH,[s*0.058,0.004,0.052],null,[0.030,0.026,0.028]);                  // elmacik (cikik)
-  gAdd(b.skin,SPH,[s*0.090,0.020,-0.014],[0,0,s*0.36],[0.012,0.032,0.020]);         // kulak (kucuk, yapisIk)
-  gAdd(b.dark,SPH,[s*0.064,0.086,-0.052],[0,0,s*0.5],[0.028,0.044,0.048]); }        // yirtik sac tutamI
-// BURUN YOK: iki yarik
-for(const s of [-1,1]) gAdd(b.dark,SPH,[s*0.013,0.006,0.096],[0,0,s*0.2],[0.006,0.016,0.010]);
-// UST CENE: agiz acik, disler gorunur
-gAdd(b.skin,SPH,[0,-0.012,0.076],null,[0.052,0.026,0.036]);                         // ust dudak (ince)
-for(let i=0;i<7;i++){ const t=(i-3)/3;                                             // UST DIS SIRASI
-  gAdd(b.bone,ZU.cone,[t*0.040,-0.026,0.092-Math.abs(t)*0.010],[Math.PI,0,0],[0.0075,0.020,0.0075]); }
-gAdd(b.dark,SPH,[0,-0.030,0.078],null,[0.044,0.020,0.024]);                         // agiz boslugu
-// kafatasi / boynuz
-if(mut||tit){ gAdd(b.bone,SPH,[0.024,0.156,0.020],[0.3,0,0.2],[0.030,0.022,0.028]); }   // acIk kafatasi
-if(tit||lord){ for(const s of [-1,1]) gAdd(b.bone,ZU.cone,[s*0.070,0.150,-0.030],[0.55,0,s*0.42],[0.030,0.110,0.030]); } // BOYNUZ
-else if(mut){ for(const s of [-1,1]) gAdd(b.bone,ZU.cone,[s*0.062,0.132,-0.026],[0.5,0,s*0.5],[0.020,0.062,0.020]); }
-// sac: dazlak yamalar + ince teller
-gAdd(b.dark,SPH,[0,0.104,-0.022],null,[0.080,0.040,0.086]);
-// [v16.5] KAFATASI: ince kemik cizgileri (kafatasi dikisleri) + aciK yarik
-for(let i=0;i<3;i++){ const a=-0.7+i*0.7;
-  gAdd(b.bone,SPH,[Math.sin(a)*0.052,0.128,-0.010+Math.cos(a)*0.030],[0.4,a,0],[0.050,0.006,0.010]); }
-wound(b,[0.030,0.108,-0.030],[0.3,0,-0.2],[0.026,0.020,0.022]);          // kafa yarasi (curuk)
-wound(b,[-0.042,0.052,0.062],[0,0,0.2],[0.020,0.016,0.018]);            // yanak curugu
-// [v16.5] SARKAN SAC TUTAMLARI + curumus deri
-sag(b.dark,SPH,[0,0.112,-0.048],[0,0,0],[0.070,0.030,0.060],6);
-sag(b.skin,SPH,[0.0,0.020,0.070],[0.4,0,0],[0.040,0.020,0.030],4);
+gAdd(b.skin,ZU.sph,[s*0.070,0.112,0.078],null,[0.052,0.060,0.048]);    // göz çukuru kenarı
+gAdd(b.dark,ZU.sph,[s*0.068,0.106,0.096],[0,s*0.3,s*0.4],[0.050,0.066,0.046]); // büyük siyah göz küresi
+gAdd(b.eye,ZU.sph,[s*0.080,0.122,0.120],null,[0.011,0.011,0.009]); }   // ince parıltı (can rengi)
+// kafatası sırt çıkıntıları
+for(let i=0;i<3;i++) gAdd(b.bone,ZU.cone,[0,0.168,-0.03-i*0.07],[-1.4,0,0],[0.016,0.05,0.016]);
+if(mut||T.titan) for(const s of [-1,1]) gAdd(b.bone,ZU.cone,[s*0.075,0.150,-0.05],[-0.4,0,s*0.5],[0.022,0.09,0.022]); // yan boynuz
 P.head=fin(b); }
-
-// ===== ALT CENE — iki sira dis, kaniIcI damak =====
-{ const b=mk(); const split=T.jawGap>0.26;
-gAdd(b.skin,SPH,[0,-0.010,0.030],null,[0.062*B,0.028,0.056]);                       // cene govdesi
-for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.048,-0.002,0.026],[0,0,s*0.2],[0.018,0.030,0.042]); // ramus
-gAdd(b.skin,SPH,[0,-0.022,0.070],null,[0.034,0.022,0.024]);                         // cene ucu
-gAdd(b.dark,SPH,[0,-0.006,0.056],null,[0.040,0.014,0.022]);                         // damak (karanlik)
-for(let i=0;i<7;i++){ const t=(i-3)/3;                                             // ALT DIS SIRASI
-  gAdd(b.bone,ZU.cone,[t*0.038,-0.002,0.062-Math.abs(t)*0.012],[0,0,0],[0.0068,0.019,0.0068]); }
-for(let i=0;i<5;i++){ const t=(i-2)/2;                                             // IKINCI SIRA (arkada)
-  gAdd(b.bone,ZU.cone,[t*0.034,-0.004,0.040-Math.abs(t)*0.008],[0,0,0],[0.0055,0.014,0.0055]); }
-if(split) for(const s of [-1,1]) gAdd(b.skin,SPH,[s*0.028,-0.012,0.044],null,[0.018,0.018,0.028]);
-// [v16.5] dil: iki parcali, ortadan cukur + damakta yarik
-gAdd(b.skin,SPH,[0,-0.012,0.046],[0.4,0,0],[0.016,0.009,0.028]);
-gAdd(b.dark,SPH,[0,-0.010,0.040],[0.42,0,0],[0.008,0.006,0.020]);
-sag(b.dark,SPH,[0,-0.016,0.058],[0.5,0,0],[0.020,0.008,0.016],3);
+// ===== ALT ÇENE (uzun, dişli) =====
+{ const b=mk(); const split=T.jawGap>0.28;
+for(const s of (split?[-1,1]:[0])){ const ox=s*0.019;
+gAdd(b.skin,ZU.sph,[ox,-0.042,0.075],null,[split?0.040:0.066,0.030,0.082]);
+gAdd(b.skin,ZU.sph,[ox,-0.050,0.135],null,[split?0.024:0.034,0.022,0.046]);
+for(let i=0;i<(split?4:7);i++){ const t=split?(i-1.5)/2:(i-3)/3;
+gAdd(b.bone,ZU.cone,[ox+t*(split?0.028:0.046),-0.022,0.150-Math.abs(t)*0.02],null,[0.0052,0.028,0.0052]); } } // alt fang
+for(const s of [-1,1]) gAdd(b.bone,ZU.cyl,[s*0.058,-0.010,-0.005],[0,0,s*0.22],[0.012,0.055,0.012]);
 P.jaw=fin(b); }
-
-// ===== KOLLAR =====
+// ===== KOLLAR (uzun, kitinli, uzun pençeli) =====
 for(const side of [-1,1]){
 const S=side<0?'L':'R';
-const big=(mut&&side<0)?1.34:1.0;                                                   // mutant sol kol dev
+const big=mut&&side<0?1.34:1.0;
 const ub=mk();
-gAdd(ub.skin,SPH,[0,0.006,0],null,[0.064*B*big,0.066,0.068*B*big]);                 // omuz basi
-gAdd(ub.skin,lathe([[0.056,0.000],[0.054,-0.058],[0.048,-0.122],[0.040,-0.192],[0.034,-0.252],[0.035,-0.294],[0.030,-0.312]],9),[0,0,0]);
-gAdd(ub.skin,SPH,[0,-0.118,0.016],null,[0.038,0.070,0.034]);                        // biceps (ince)
-gAdd(ub.bone,SPH,[0,-0.092,-0.026],null,[0.020,0.058,0.016]);                       // triceps kemigi
-gAdd(ub.skin,SPH,[0,-0.304,0],null,[0.038,0.036,0.038]);                            // dirsek
-gAdd(ub.bone,SPH,[0,-0.300,-0.024],[0.4,0,0],[0.020,0.020,0.014]);                  // dirsek dikeni
-if(T.cloth==='shirt'||T.cloth==='jacket') gAdd(ub.cloth,lathe([[0.072,0.010],[0.068,-0.052],[0.062,-0.112],[0.058,-0.150]],9),[0,0,0]);
-if(T.cloth==='rags') gAdd(ub.cloth,lathe([[0.070,0.010],[0.064,-0.042],[0.052,-0.088]],9),[0,0,0]);
-if(T.armored) gAdd(ub.metal,SPH,[0,-0.008,0],[0,0,side*0.2],[0.076*B*big,0.048,0.076*B*big]);
-if(tit||lord) gAdd(ub.bone,ZU.cone,[0,0.040,-0.030],[0.5,0,0],[0.024,0.090,0.024]);  // omuz dikeni
+gAdd(ub.skin,gLimb(0.060*B*big,0.044*B,0.30,0.05,10),[0,-0.010,0]);
+gAdd(ub.skin,ZU.sph,[0,-0.005,0],null,[0.072*B*big,0.065,0.070*B*big]);
+gAdd(ub.bone,ZU.cone,[0,0.020,-0.030],[-0.6,0,0],[0.022,0.07,0.022]);    // omuz dikeni
+gAdd(ub.bone,ZU.sph,[0,-0.300,0],null,[0.040*B,0.045,0.040*B]);          // dirsek kitin
+gAdd(ub.bone,ZU.cone,[0,-0.300,-0.030],[-1.8,0,0],[0.016,0.06,0.016]);   // dirsek dikeni
+if(T.armored) gAdd(ub.metal,ZU.sph,[0,-0.020,0],null,[0.082*B*big,0.045,0.080*B*big]);
 P['upperArm'+S]=fin(ub);
-
-const fb=mk();
-gAdd(fb.skin,lathe([[0.044,0.000],[0.046,-0.062],[0.040,-0.132],[0.032,-0.202],[0.026,-0.256],[0.025,-0.282]],9),[0,0,0]);
-gAdd(fb.skin,SPH,[0,-0.055,0.012],null,[0.034,0.058,0.030]);                        // on kol kasI
-gAdd(fb.bone,SPH,[0,-0.140,0.026],[0.1,0,0],[0.010,0.088,0.010]);                   // on kol kirisi (deri altI)
-gAdd(fb.skin,SPH,[0,-0.278,0.002],null,[0.028,0.024,0.030]);                        // bilek
-gAdd(fb.bone,SPH,[0,-0.268,-0.022],[0.4,0,0],[0.014,0.008,0.016]);                  // bilek kemigi cikintisi
+const fb=mk(); const rot=[-0.32,0,0];
+gAdd(fb.skin,gLimb(0.044*B*big,0.030*B,0.28,0.06,10),[0,-0.010,0.012],rot);
+gAdd(fb.bone,ZU.cyl,[0,-0.150,0.030],[-0.30,0,0],[0.010,0.14,0.010]);    // ön kol kitin çubuğu
+gAdd(fb.skin,ZU.sph,[0,-0.100,0.050],null,[0.040*B*big,0.060,0.038*B*big]);
+gAdd(fb.skin,ZU.sph,[0,-0.275,0.085],null,[0.030,0.030,0.034]);          // bilek (el buraya bağlanır)
 P['foreArm'+S]=fin(fb);
-
-// EL — ASIRI UZUN PARMAKLAR + PENCE
+// EL — ayrı kopabilir parça (bilek orijininde)
 const hb=mk();
-gAdd(hb.skin,SPH,[0,-0.010,0.020],null,[0.030,0.028,0.038]);                        // avuc (dar)
-for(let i=0;i<4;i++){ const fx=(i-1.5)*0.019, dip=-0.058-Math.abs(i-1.5)*0.008;
-  gAdd(hb.skin,ZU.cyl,[fx,dip-0.026,0.030],[0.30,0,0],[0.0078,0.046,0.0078]);        // 1. bogum (uzun)
-  gAdd(hb.skin,ZU.cyl,[fx,dip-0.078,0.062],[0.80,0,0],[0.0066,0.044,0.0066]);        // 2. bogum
-  gAdd(hb.skin,ZU.cyl,[fx,dip-0.110,0.086],[1.25,0,0],[0.0055,0.028,0.0055]);        // 3. bogum (kivrik)
-  gAdd(hb.bone,ZU.cone,[fx,dip-0.132,0.104],[1.55,0,0],[0.0060,0.030,0.0060]); }     // PENCE
-gAdd(hb.skin,ZU.cyl,[side*0.032,-0.032,0.036],[0.5,0,side*0.62],[0.0092,0.050,0.0092]); // basparmak
-gAdd(hb.bone,ZU.cone,[side*0.048,-0.062,0.070],[1.2,0,side*0.7],[0.0070,0.026,0.0070]);
+gAdd(hb.skin,ZU.sph,[0,0,0.015],null,[0.034,0.030,0.038]);               // avuç
+for(let i=0;i<3;i++){ const fx=(i-1)*0.030;
+gAdd(hb.skin,ZU.cyl,[fx,-0.055,0.045],[0.42,0,0],[0.0095,0.055,0.0095]);
+gAdd(hb.bone,ZU.cone,[fx,-0.115,0.090],[1.25,0,0],[0.010,0.085,0.010]); } // UZUN PENÇE
+gAdd(hb.bone,ZU.cone,[side*0.050,-0.045,0.065],[1.0,0,side*0.5],[0.010,0.070,0.010]); // başparmak pençe
 P['hand'+S]=fin(hb);
 }
-
-// ===== BACAKLAR =====
+// ===== BACAKLAR (kitinli, pençeli ayak) =====
 for(const side of [-1,1]){
 const S=side<0?'L':'R';
 const tb=mk();
-gAdd(tb.skin,SPH,[0,-0.018,0],null,[0.088*B,0.084,0.088*B]);                        // kalca eklemi
-gAdd(tb.skin,lathe([[0.086,0.000],[0.088,-0.072],[0.080,-0.152],[0.068,-0.242],[0.056,-0.330],[0.048,-0.400],[0.044,-0.432]],9),[0,0,0]);
-gAdd(tb.skin,SPH,[0,-0.150,0.026],null,[0.058,0.128,0.048]);                        // quadriceps (zayif)
-gAdd(tb.skin,SPH,[0,-0.150,-0.030],null,[0.044,0.116,0.038]);                       // hamstring
-gAdd(tb.bone,SPH,[0,-0.434,0.046],null,[0.034,0.034,0.018]);                        // DIZ KAPAGI (cikik)
-gAdd(tb.skin,SPH,[0,-0.436,0.008],null,[0.050,0.042,0.050]);                        // diz
-if(T.cloth!=='harness') gAdd(tb.cloth,lathe([[0.094,0.014],[0.092,-0.092],[0.084,-0.192],[0.076,-0.276]],9),[0,0,0]);
-if(T.cloth==='harness') gAdd(tb.cloth,lathe([[0.090,0.006],[0.088,-0.062]],9),[0,0,0]);
+gAdd(tb.skin,gLimb(0.092*B,0.066*B,0.42,0.05,10),[0,-0.020,0]);
+gAdd(tb.skin,ZU.sph,[0,-0.150,0.020],null,[0.072*B,0.130,0.062*B]);
+gAdd(tb.bone,ZU.sph,[0,-0.430,0.015],null,[0.044*B,0.044,0.044*B]);       // diz kitin
+gAdd(tb.bone,ZU.cone,[0,-0.430,-0.030],[-1.8,0,0],[0.018,0.06,0.018]);    // diz dikeni
+if(mut) gAdd(tb.skin,ZU.sph,[0,-0.100,0.045],null,[0.085,0.115,0.058]);
 P['thigh'+S]=fin(tb);
-
 const cb=mk();
-gAdd(cb.skin,lathe([[0.048,0.000],[0.050,-0.062],[0.042,-0.152],[0.034,-0.242],[0.028,-0.320],[0.026,-0.372],[0.026,-0.398]],9),[0,0,0]);
-gAdd(cb.skin,SPH,[0,-0.095,-0.028],null,[0.042,0.088,0.038]);                       // baldIr
-gAdd(cb.bone,SPH,[0,-0.098,0.020],[0.1,0,0],[0.014,0.084,0.010]);                   // kaval kemigi (gorunur)
-gAdd(cb.skin,SPH,[0,-0.392,0.004],null,[0.028,0.024,0.032]);                        // ayak bilegi
-if(T.cloth!=='harness') gAdd(cb.cloth,lathe([[0.056,0.000],[0.048,-0.122],[0.038,-0.250],[0.032,-0.330]],9),[0,0,0]);
+gAdd(cb.skin,gLimb(0.064*B,0.044*B,0.40,0.08,10),[0,-0.020,0]);
+gAdd(cb.bone,ZU.cyl,[0,-0.190,0.025],null,[0.012,0.17,0.012]);            // kaval kitin
+gAdd(cb.skin,ZU.sph,[0,-0.125,-0.030],null,[0.054*B,0.095,0.048*B]);
+gAdd(cb.skin,ZU.sph,[0,-0.395,0.005],null,[0.032,0.028,0.036]);          // ayak bileği (ayak buraya bağlanır)
 P['calf'+S]=fin(cb);
-
-// AYAK — uzun, penceli, topuk yuksek (hayvani durus)
+// AYAK — ayrı kopabilir parça (bilek orijininde -0.40)
 const ft=mk();
-gAdd(ft.skin,ZU.box,[0,-0.040,0.010],null,[0.056,0.028,0.120]);                     // ayak sirti
-gAdd(ft.skin,SPH,[0,-0.036,0.022],null,[0.044,0.028,0.058]);
-gAdd(ft.skin,ZU.box,[0,-0.054,0.028],null,[0.052,0.018,0.116]);                     // taban
-gAdd(ft.bone,SPH,[0,-0.014,-0.030],null,[0.030,0.030,0.028]);                       // topuk kemigi (cikik)
-for(let i=0;i<5;i++){ const fx=(i-2)*0.020;
-  gAdd(ft.skin,SPH,[fx,-0.050,0.092],null,[0.0092,0.012,0.026]);                    // parmak
-  gAdd(ft.bone,ZU.cone,[fx,-0.058,0.118],[1.35,0,0],[0.0055,0.024,0.0055]); }       // PENCE (tirnak)
-if(T.cloth==='jacket'||T.cloth==='harness'){ gAdd(ft.cloth,ZU.box,[0,-0.028,0.004],null,[0.064,0.046,0.120]);
-  gAdd(ft.dark,ZU.box,[0,-0.060,0.010],null,[0.060,0.014,0.126]); }
+for(let i=0;i<3;i++){ const fx=(i-1)*0.022; gAdd(ft.bone,ZU.cone,[fx,-0.052,0.100],[1.3,0,0],[0.010,0.07,0.010]); } // ayak pençeleri
+gAdd(ft.bone,ZU.cone,[0,-0.052,-0.070],[-1.3,0,0],[0.012,0.06,0.012]);    // arka mahmuz
+gAdd(ft.skin,ZU.box,[0,-0.056,0.020],null,[0.058,0.028,0.095]);          // ayak tabanı
 P['foot'+S]=fin(ft);
 }
 ZCACHE[T.id]=P; return P;
