@@ -3688,7 +3688,8 @@ const forwardKey=keys['KeyW']||keys['ArrowUp'];
 const reverseKey=keys['KeyS']||keys['ArrowDown'];
 const mobileThrottle=isMobile?-touch.my:0;
 const throttle=forwardKey||mobileThrottle>0.18?1:reverseKey||mobileThrottle<-0.18?-1:0;
-const steerInput=clamp((keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0)+(isMobile?touch.mx:0),-1,1);
+// The chase view faces +Z: increasing this yaw turns left on screen, so A is positive and D negative.
+const steerInput=clamp((keys['KeyA']||keys['ArrowLeft']?1:0)-(keys['KeyD']||keys['ArrowRight']?1:0)+(isMobile?touch.mx:0),-1,1);
 const handbrake=!!(keys['Space']||keys['ShiftLeft']||keys['ShiftRight']||(isMobile&&touch.handbrake));
 const lastSpeed=c.speed, forwardMax=26, reverseMax=8.5, driveThrottle=handbrake?0:throttle;
 if(driveThrottle&&c.speed*driveThrottle<-0.6) c.speed=moveToward(c.speed,0,19*dt);
