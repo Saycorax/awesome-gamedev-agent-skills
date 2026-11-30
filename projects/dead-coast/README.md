@@ -6,6 +6,8 @@
 
 > ⚠️ Bu proje Deep Silver / Dambuster Studios (Dead Island) veya Techland (Dying Light) ile **hiçbir bağlantısı olmayan**, ilhamını açıkça kabul eden özgün bir oyundur. "Dead Island" adı hiçbir yerde kullanılmaz; isim çalışma adıdır, değiştirmek serbesttir.
 
+> 🧑‍🎓 **Kod bilmiyorsan önce bunu oku:** [`docs/BASLANGIC-KILAVIZU.md`](docs/BASLANGIC-KILAVIZU.md) — hiç kod yazmadan, düğmelere tıklayarak kurulur. Ben kodu yazarım, sen kurar ve oynarsın.
+
 ## Bu klasörde ne var
 
 | Yol | İçerik |
