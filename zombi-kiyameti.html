@@ -2418,8 +2418,15 @@ const canUseDoor=this.type.kind==='walker'||this.type.kind==='runner'; // Yalnı
 if(pBld&&!zIn&&canUseDoor){
 let door=null;
 for(const d of doors){ if(Math.abs(d.px-pBld.cx)<3&&d.pz>pBld.z0-1.5&&d.pz<pBld.z0+3.5){ door=d; break; } }
-if(door){ tx=door.px; tz=door.pz;
-if(door.open&&Math.hypot(zx-door.px,zz-door.pz)<2.2){ tx=pp.x; tz=pp.z; } }
+if(door){
+tx=door.px; tz=door.pz;
+const doorDist=Math.hypot(zx-door.px,zz-door.pz);
+if(!door.open&&doorDist<3.4){
+door.zombieOpenT=(door.zombieOpenT||0)+dt;
+if(door.zombieOpenT>=0.75){ door.open=true; door.target=-1.45; door.breakT=0; door.zombieOpenT=0; sfx.door(true); showKillBanner('🚪 YÜRÜYENLER KAPIYI ZORLAYIP AÇTI!'); }
+}
+if(door.open&&doorDist<2.6){ tx=pp.x; tz=pp.z; }
+}
 }
 const tdx=tx-zx, tdz=tz-zz, tdist=Math.hypot(tdx,tdz);
 const sightBlocked=dist<this.range+1.5&&!hasLOS(zx,1.4*this.scale,zz,pp.x,pp.y,pp.z);
