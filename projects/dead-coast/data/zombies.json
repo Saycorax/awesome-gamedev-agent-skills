@@ -1,0 +1,41 @@
+{
+  "version": "0.1.0",
+  "game": "dead-coast",
+  "notes": "DEAD COAST zombie data v1. Consumed by tools/validate_data.py, tools/ttk_table.py and (in-UE) DCZombieCharacter + behavior tree blackboards. Keep in sync with GDD §6.",
+  "zombies": [
+    {
+      "id": "z_walker", "name_tr": "Yürüyen", "name_en": "Walker",
+      "hp": 70, "move_speed_ms": 1.1, "attack_damage": 12,
+      "attack_cooldown_s": 1.6, "attack_range_m": 1.6,
+      "stagger_resist": 0.1, "explosion": null, "xp_reward": 10,
+      "ai_tags": ["crowd", "amble", "swarmable"],
+      "description_tr": "Tek başına yavaş, beş kişi olunca kapıyı kırılır."
+    },
+    {
+      "id": "z_runner", "name_tr": "Koşucu", "name_en": "Runner",
+      "hp": 55, "move_speed_ms": 3.6, "attack_damage": 9,
+      "attack_cooldown_s": 1.2, "attack_range_m": 1.4,
+      "stagger_resist": 0.0, "explosion": null, "xp_reward": 15,
+      "ai_tags": ["pack", "sprint", "flank", "sound_sensitive"],
+      "description_tr": "Silah sesine koşar; sürü hâlinde yayılır, panikle vurur."
+    },
+    {
+      "id": "z_brute", "name_tr": "Parçalayıcı", "name_en": "Brute",
+      "hp": 480, "move_speed_ms": 1.6, "attack_damage": 32,
+      "attack_cooldown_s": 2.4, "attack_range_m": 2.0,
+      "stagger_resist": 0.7, "explosion": null, "xp_reward": 80,
+      "ai_tags": ["tank", "doorbreaker", "shove", "gib_on_death"],
+      "description_tr": "Duvarı iter, oyuncuyu değil. Tek kişilik kapı koruması."
+    },
+    {
+      "id": "z_bloater", "name_tr": "Şişkin", "name_en": "Bloater",
+      "hp": 120, "move_speed_ms": 1.3, "attack_damage": 45,
+      "attack_cooldown_s": 999.0, "attack_range_m": 1.8,
+      "stagger_resist": 0.3,
+      "explosion": { "radius_m": 3.0, "damage": 45, "element": "caustic", "gib": true },
+      "xp_reward": 40,
+      "ai_tags": ["area_denial", "explode_on_contact", "weak_to_fire"],
+      "description_tr": "Yaklaşırsa envanterin yok olur; ateş en temiz çözüm."
+    }
+  ]
+}

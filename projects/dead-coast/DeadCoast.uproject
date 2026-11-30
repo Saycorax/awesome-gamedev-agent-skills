@@ -1,0 +1,18 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.8",
+  "Category": "Games",
+  "Description": "DEAD COAST - open world zombie survival (UE 5.8.4). $0 budget, free assets only. Unofficial fan tribute; not affiliated with Deep Silver/Dambuster or Techland.",
+  "Modules": [
+    {
+      "Name": "DeadCoast",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ],
+  "Plugins": [
+    { "Name": "EnhancedInput", "Enabled": true },
+    { "Name": "Niagara", "Enabled": true },
+    { "Name": "PCG", "Enabled": true }
+  ]
+}

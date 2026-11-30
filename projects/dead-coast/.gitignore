@@ -1,0 +1,13 @@
+; DEAD COAST — Unreal Engine projesi git kuralları
+; UE üretim klasörleri repo'ya girmez
+/Binaries/
+/Build/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+*.sln
+*.suo
+.vs/
+
+; Yerel playtest notları (ROADMAP haftalık ritim)
+/docs/progress/
