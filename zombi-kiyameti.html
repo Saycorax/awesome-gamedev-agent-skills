@@ -2519,6 +2519,8 @@ if(far!==z.lodFar){ z.lodFar=far; for(const m of z.details) m.visible=!far; } }
 // =========================================================
 // OYUNCU
 // =========================================================
+const STAMINA_SPRINT_DRAIN=12.5; // 100 kondisyonu 8 saniyede tüketir.
+const STAMINA_REGEN_RATE=50; // Boş barı 2 saniyede doldurur.
 const player={
 pos:new THREE.Vector3(0,EYE_H,42), velY:0, yaw:Math.PI, pitch:0,
 hp:200, maxHp:200, stamina:100, grenades:4,
@@ -3782,10 +3784,10 @@ if(player.healCd>0) player.healCd-=dt;
 const wantSprint=((keys['ShiftLeft']||keys['ShiftRight'])||(isMobile&&touch.sprint))&&move.lengthSq()>0&&!player.ads&&player.scopeLevel===0&&!inspect.on&&!player.crouch;
 if(player.stamina<=0) player.sprintExhausted=true;
 if(wantSprint&&!player.sprintExhausted&&player.stamina>0){
-player.sprinting=true; player.stamina=Math.max(0,player.stamina-22*dt);
+player.sprinting=true; player.stamina=Math.max(0,player.stamina-STAMINA_SPRINT_DRAIN*dt);
 if(player.stamina<=0){ player.stamina=0; player.sprinting=false; player.sprintExhausted=true; }
 } else {
-player.sprinting=false; player.stamina=Math.min(100,player.stamina+16*dt);
+player.sprinting=false; player.stamina=Math.min(100,player.stamina+STAMINA_REGEN_RATE*dt);
 if(player.stamina>=100) player.sprintExhausted=false;
 }
 const baseSpeed=(player.sprinting?12.8:(player.ads?5.2:8.2))*(player.speedMult||1)*(player.crouch?0.55:1)*(cheatSpeed?2.2:1);
