@@ -317,7 +317,7 @@ body.mobile .perk-grid { grid-template-columns:1fr; }
 </div>
 <div id="controlsHint" class="hud-panel">
 <b>WASD</b> Hareket &nbsp;|&nbsp; <b>SPACE</b> Zıpla<br>
-<b>SHIFT</b> Koş &nbsp;|&nbsp; <b>ÇİFT SHIFT</b> Atıl (Dash)<br>
+<b>SHIFT</b> Koş (kondisyon bitince dolmasını bekle) &nbsp;|&nbsp; <b>ÇİFT SHIFT</b> Atıl (Dash)<br>
 <b>SOL TIK</b> Ateş &nbsp;|&nbsp; <b>SAĞ TIK / Z</b> Nişan<br>
 <b>1-5</b> Silah &nbsp;|&nbsp; <b>R</b> Şarjör &nbsp;|&nbsp; <b>G</b> Bomba<br>
 <b style="color:#7dff9b">E</b> KAPI &nbsp;|&nbsp; <b>F</b> SİLAH İNCELE<br>
@@ -2227,6 +2227,20 @@ neckStump, stumpArmL, stumpArmR, stumpLegL, stumpLegR } };
 // ZOMBİ
 // =========================================================
 const zombies=[];
+const ZOMBIE_DETOUR_ANGLES=[0.55,-0.55,1.05,-1.05,1.57,-1.57,2.25,-2.25,Math.PI];
+function chooseZombieDetour(x,z,tx,tz,step,r,height,side=1){
+const dx=tx-x, dz=tz-z, dist=Math.hypot(dx,dz); if(dist<0.001) return null;
+const ux=dx/dist, uz=dz/dist; let best=null, bestScore=Infinity;
+for(const angle of ZOMBIE_DETOUR_ANGLES){
+const ca=Math.cos(angle), sa=Math.sin(angle), vx=ux*ca+uz*sa, vz=uz*ca-ux*sa;
+const nx=x+vx*step, nz=z+vz*step;
+if(zombieBlocked(nx,nz,r,0,height)) continue;
+const remaining=Math.hypot(tx-nx,tz-nz);
+const score=remaining+Math.abs(angle)*0.42+(angle*side<0?0.10:0);
+if(score<bestScore){ bestScore=score; best={x:nx,z:nz,side:Math.sign(angle)||side}; }
+}
+return best;
+}
 function rectBlocked(x,z,r){
 for(let i=0;i<blockRects.length;i++){ const b=blockRects[i];
 if(x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1) return true; }
@@ -2251,7 +2265,7 @@ const built=createArticulatedZombieMesh(T);
 this.mesh=built.root; this.parts=built.parts; this.details=built.details;
 this.mesh.position.set(x,0,z); scene.add(this.mesh);
 this.parts.armL.rotation.x=-1.15; this.parts.armR.rotation.x=-1.15;
-this.animPhase=rand(0,6.283); this.atkCooldown=0; this.carHitCooldown=0; this.stepTimer=0;
+this.animPhase=rand(0,6.283); this.atkCooldown=0; this.carHitCooldown=0; this.pathSide=1; this.stepTimer=0;
 }
 launchDetachedPart(obj,imp,spin=11){
 if(flyingLimbs.length>=Q.limbs){ const o=flyingLimbs.shift(); if(o.body&&physWorld) physWorld.removeBody(o.body); scene.remove(o.mesh); }
@@ -2399,16 +2413,19 @@ const pFeet=pp.y-(player.eyeH||EYE_H);
 let pBld=null;
 for(const b of BLD){ if(pp.x>b.x0&&pp.x<b.x1&&pp.z>b.z0&&pp.z<b.z1){ pBld=b; break; } }
 const zIn=pBld?(zx>pBld.x0&&zx<pBld.x1&&zz>pBld.z0&&zz<pBld.z1):false;
-const canFitDoor=this.scale<=1.25;
-if(pBld&&!zIn&&canFitDoor){
+const canUseDoor=true; // Tüm düşmanlar yolu kapalıysa kapıya yönelip kırarak oyuncuyu takip eder.
+if(pBld&&!zIn&&canUseDoor){
 let door=null;
 for(const d of doors){ if(Math.abs(d.px-pBld.cx)<3&&d.pz>pBld.z0-1.5&&d.pz<pBld.z0+3.5){ door=d; break; } }
 if(door){ tx=door.px; tz=door.pz;
 if(door.open&&Math.hypot(zx-door.px,zz-door.pz)<2.2){ tx=pp.x; tz=pp.z; } }
 }
 const tdx=tx-zx, tdz=tz-zz, tdist=Math.hypot(tdx,tdz);
-if(tdist>this.range*0.80){
-const ms=this.speed*dt;
+const sightBlocked=dist<this.range+1.5&&!hasLOS(zx,1.4*this.scale,zz,pp.x,pp.y,pp.z);
+const pursuingDoor=!!(pBld&&!zIn);
+if(tdist>this.range*0.80||sightBlocked||pursuingDoor){
+const chaseBoost=this.aggroed?(this.type.kind==='runner'?1.16:1.32):1;
+const ms=this.speed*chaseBoost*dt;
 const nx=zx+(tdx/(tdist||1))*ms, nz=zz+(tdz/(tdist||1))*ms;
 const zH=this.scale>3?99:Math.min(1.95*this.scale+0.25,2.8);
 let blocked=zombieBlocked(nx,nz,bodyR,0,zH);
@@ -2423,10 +2440,8 @@ if(!nearD.warnCd||nearD.warnCd<=0){ nearD.warnCd=1.2; showKillBanner('🚪 KAPI 
 else nearD.warnCd-=dt;
 if(nearD.breakT>5.5){ nearD.breakT=0; nearD.open=true; nearD.target=-1.45; sfx.door(true); showKillBanner('💥 KAPI KIRILDI!'); }
 }
-const px=this.mesh.position.x, pz=this.mesh.position.z;
-this.mesh.position.x+=(-tdz/(tdist||1))*ms*0.8;
-this.mesh.position.z+=(tdx/(tdist||1))*ms*0.8;
-if(zombieBlocked(this.mesh.position.x,this.mesh.position.z,bodyR,0,zH)){ this.mesh.position.x=px; this.mesh.position.z=pz; }
+const route=chooseZombieDetour(zx,zz,tx,tz,ms,bodyR,zH,this.pathSide);
+if(route){ this.mesh.position.x=route.x; this.mesh.position.z=route.z; this.pathSide=route.side; }
 }
 // Zombi-zombi çarpışması: sadece yakın zombiler ve 2 karede bir (60 FPS koruma)
 if(dist<35&&(frameNo%2===0)){
@@ -2450,7 +2465,7 @@ if(this.voiceTimer<=0){
 this.voiceTimer=rand(this.type.kind==='runner'?2.2:3.5,this.type.giant?7.5:6.0);
 const tn=performance.now();
 if(dist<74&&tn-Zombie._lastVoice>200){ Zombie._lastVoice=tn; sfx.zVoice(this.voiceKind,dist); } }
-if(!this.aggroed&&dist<46){ this.aggroed=true; const tn=performance.now();
+if(!this.aggroed&&dist<72){ this.aggroed=true; const tn=performance.now();
 if(tn-Zombie._lastVoice>110){ Zombie._lastVoice=tn; sfx.zVoice(this.type.kind==='runner'?'runner':this.voiceKind,dist); } }
 this.animPhase+=dt*(2.6+this.speed*0.7);
 const sw=Math.sin(this.animPhase);
@@ -2498,7 +2513,7 @@ const player={
 pos:new THREE.Vector3(0,EYE_H,42), velY:0, yaw:Math.PI, pitch:0,
 hp:200, maxHp:200, stamina:100, grenades:4,
 money:0, dmgMult:1, hpLevel:0, dmgLevel:0, speedMult:1, moneyMult:1, perkDmg:0, waveRegen:0, ammoBonus:1,
-onGround:true, sprinting:false, dashTimer:0, dashVec:new THREE.Vector3(), lastShiftTap:0,
+onGround:true, sprinting:false, sprintExhausted:false, dashTimer:0, dashVec:new THREE.Vector3(), lastShiftTap:0,
 crouch:false, eyeH:EYE_H, medkits:1, healCd:0, inCar:null,
 ads:false, adsBlend:0, scopeLevel:0, fireTimer:0, reloading:false, reloadTimer:0,
 pumpAnim:0, boltAnim:0, shake:0, fovPunch:0,
@@ -3473,7 +3488,7 @@ player.maxHp=p.maxHp||player.maxHp; player.hpLevel=p.hpLevel||0; player.dmgLevel
 player.dmgMult=p.dmgMult||1; player.perkDmg=p.perkDmg||0; player.moneyMult=p.moneyMult||1;
 player.speedMult=p.speedMult||1; player.waveRegen=p.waveRegen||0; player.ammoBonus=p.ammoBonus||1;
 player.money=p.money||0; player.grenades=p.grenades!=null?p.grenades:4; player.medkits=p.medkits!=null?p.medkits:1;
-player.hp=p.hp!=null?Math.min(p.hp,player.maxHp):player.maxHp; player.stamina=100;
+player.hp=p.hp!=null?Math.min(p.hp,player.maxHp):player.maxHp; player.stamina=100; player.sprinting=false; player.sprintExhausted=false;
 if(s.w) s.w.forEach((w,i)=>{ if(WEAPONS[i]){ WEAPONS[i].mag=w.m; WEAPONS[i].reserve=w.r; WEAPONS[i].owned=w.o; } });
 weaponMeshes.forEach(m=>m.visible=false);
 let wi=Math.min(s.wi||0,WEAPONS.length-1); if(!WEAPONS[wi]||!WEAPONS[wi].owned) wi=0;
@@ -3539,7 +3554,7 @@ player.pos.set(0,EYE_H,42); player.velY=0; player.onGround=true; player.yaw=Math
 player.money=0; player.hpLevel=0; player.dmgLevel=0; applyPerksToPlayer();
 inShop=false; bossToSpawn=0; swarmWave=false; fogWave=false; applyFog(false); shopScreen.style.display='none'; clearDmgNumbers();
 resetNuke(); timeOfDay=0.30; setTimeOfDay(timeOfDay);
-player.hp=player.maxHp; player.stamina=100; player.grenades=4; player.medkits=1; player.healCd=0; player.crouch=false; player.eyeH=EYE_H;
+player.hp=player.maxHp; player.stamina=100; player.sprinting=false; player.sprintExhausted=false; player.grenades=4; player.medkits=1; player.healCd=0; player.crouch=false; player.eyeH=EYE_H;
 player.reloading=false; player.ads=false; player.scopeLevel=0; player.pumpAnim=0; player.boltAnim=0;
 player.shake=0; player.fovPunch=0;
 player.kickA=player.kickAV=player.kickB=player.kickBV=0;
@@ -3750,8 +3765,14 @@ if(ceilingAt(player.pos.x,player.pos.z,cf)>cf+EYE_H+0.05) player.crouch=false; }
 player.eyeH=lerp(player.eyeH,player.crouch?0.78:EYE_H,Math.min(1,rdt*10));
 if(player.healCd>0) player.healCd-=dt;
 const wantSprint=((keys['ShiftLeft']||keys['ShiftRight'])||(isMobile&&touch.sprint))&&move.lengthSq()>0&&!player.ads&&player.scopeLevel===0&&!inspect.on&&!player.crouch;
-if(wantSprint&&player.stamina>1){ player.sprinting=true; player.stamina=Math.max(0,player.stamina-22*dt); }
-else { player.sprinting=false; player.stamina=Math.min(100,player.stamina+16*dt); }
+if(player.stamina<=0) player.sprintExhausted=true;
+if(wantSprint&&!player.sprintExhausted&&player.stamina>0){
+player.sprinting=true; player.stamina=Math.max(0,player.stamina-22*dt);
+if(player.stamina<=0){ player.stamina=0; player.sprinting=false; player.sprintExhausted=true; }
+} else {
+player.sprinting=false; player.stamina=Math.min(100,player.stamina+16*dt);
+if(player.stamina>=100) player.sprintExhausted=false;
+}
 const baseSpeed=(player.sprinting?12.8:(player.ads?5.2:8.2))*(player.speedMult||1)*(player.crouch?0.55:1)*(cheatSpeed?2.2:1);
 let vx=move.x*baseSpeed, vz=move.z*baseSpeed;
 if(player.dashTimer>0){ player.dashTimer-=dt; vx+=player.dashVec.x; vz+=player.dashVec.z; }
