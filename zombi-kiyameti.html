@@ -72,6 +72,15 @@ canvas#gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; displa
 #audioBtn:hover { background: rgba(92,255,157,0.26); }
 #audioBtn.off { border-color: rgba(255,90,90,0.5); background: rgba(255,90,90,0.14); color: #ff8f8f; }
 #doorPrompt { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); padding: 8px 18px; font-size: 13px; font-weight: 900; letter-spacing: 2px; color: #7dff9b; opacity: 0; transition: opacity 0.14s ease; }
+#driveHud { position:absolute; top:82px; left:50%; transform:translateX(-50%); display:none; align-items:center; gap:14px; min-width:210px; padding:9px 16px; color:#eaf6ff; text-align:center; }
+#driveSpeed { min-width:72px; color:#fff; font-size:28px; font-weight:900; line-height:1; font-variant-numeric:tabular-nums; }
+#driveSpeed small { display:block; margin-top:4px; color:#9ab0c4; font-size:9px; letter-spacing:1.6px; }
+#driveGear { min-width:44px; padding-left:12px; border-left:1px solid rgba(255,255,255,0.18); color:#ffd24c; font-size:22px; font-weight:900; }
+#driveGear small { display:block; color:#9ab0c4; font-size:8px; letter-spacing:1px; }
+#driveHelp { color:#c5d5e3; font-size:9px; line-height:1.5; letter-spacing:0.3px; text-align:left; }
+body.driving #playerPanel, body.driving #weaponPanel, body.driving #controlsHint { display:none !important; }
+body.driving #mFire, body.driving #mAds, body.driving #mJump, body.driving #mReload, body.driving #mSprint, body.driving #mDash, body.driving #mNade, body.driving #mInspect, body.driving #mCrouch, body.driving #mHeal, body.driving #mMarket, body.driving #mWeapons, body.driving #mInspectBar { display:none !important; }
+body.driving #mStick::after { content:'GAZ · DİREKSİYON'; font-size:7px; }
 #marketPrompt { position: absolute; left: 50%; top: 64%; transform: translateX(-50%); padding: 8px 18px; font-size: 13px; font-weight: 900; letter-spacing: 2px; color: #ffd24c; opacity: 0; transition: opacity 0.14s ease; }
 #stairHint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 10px 18px; display: flex; align-items: center; gap: 14px; opacity: 0; transition: opacity 0.18s ease; border-left: 3px solid #7dff9b; }
 #stairArrow { width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 18px solid #7dff9b; filter: drop-shadow(0 0 7px rgba(125,255,155,0.85)); transition: transform 0.1s linear; }
@@ -140,6 +149,7 @@ box-shadow: 0 6px 18px rgba(0,0,0,0.45), inset 0 0 14px rgba(88,230,255,0.12); t
 #mFire.on { background: radial-gradient(circle at 34% 28%, rgba(255,230,150,0.85), rgba(150,40,10,0.8)); border-color: #ffd24c; box-shadow: 0 0 30px rgba(255,150,60,0.85); }
 #mAds { right: 122px; bottom: 24px; width: clamp(54px,10.5vmin,68px); height: clamp(54px,10.5vmin,68px); }
 #mJump { right: 24px; bottom: 126px; width: clamp(54px,10.5vmin,68px); height: clamp(54px,10.5vmin,68px); }
+#mBrake { right: 28px; bottom: 202px; width: clamp(46px,9vmin,58px); height: clamp(46px,9vmin,58px); border-color:rgba(255,120,90,0.65); color:#ffb2a2; }
 #mReload { right: 122px; bottom: 102px; width: clamp(48px,9.5vmin,60px); height: clamp(48px,9.5vmin,60px); }
 #mSprint { left: 156px; bottom: 20px; width: clamp(48px,9.5vmin,60px); height: clamp(48px,9.5vmin,60px); }
 #mDash { left: 156px; bottom: 90px; width: clamp(48px,9.5vmin,60px); height: clamp(48px,9.5vmin,60px); }
@@ -191,6 +201,9 @@ body.mobile #stairText { font-size: 9.5px; letter-spacing: 0.8px; }
 body.mobile #stairText span { font-size: 8px; }
 body.mobile #stairArrow { border-left-width: 6px; border-right-width: 6px; border-bottom-width: 13px; }
 body.mobile #doorPrompt { top: 44%; font-size: 11px; padding: 6px 12px; }
+body.mobile #driveHud { top:58px; gap:8px; min-width:0; padding:6px 10px; }
+body.mobile #driveSpeed { min-width:52px; font-size:21px; }
+body.mobile #driveHelp { font-size:7px; }
 body.mobile #marketPrompt { top: 50%; font-size: 11px; padding: 6px 12px; }
 body.mobile #inspectHint { display: none; }
 body.mobile #centerBanner { font-size: 20px; letter-spacing: 1.6px; top: 30%; }
@@ -309,10 +322,12 @@ body.mobile .perk-grid { grid-template-columns:1fr; }
 <b>1-5</b> Silah &nbsp;|&nbsp; <b>R</b> Şarjör &nbsp;|&nbsp; <b>G</b> Bomba<br>
 <b style="color:#7dff9b">E</b> KAPI &nbsp;|&nbsp; <b>F</b> SİLAH İNCELE<br>
 <b>CTRL</b> EĞİL &nbsp;|&nbsp; <b>H</b> CAN KİTİ &nbsp;|&nbsp; <b>M</b> MARKET<br>
+<b>W/S</b> Gaz / fren &nbsp;|&nbsp; <b>A/D</b> Direksiyon &nbsp;|&nbsp; <b>SPACE</b> El freni (arabada)<br>
 <b>P / ESC</b> Duraklat<br>
 <button id="audioBtn" type="button">SES: AÇIK</button>
 </div>
 <div id="doorPrompt" class="hud-panel">[E] KAPIYI AÇ</div>
+<div id="driveHud" class="hud-panel"><div id="driveSpeed">000<small>KM/SA</small></div><div id="driveGear"><small>VİTES</small>N</div><div id="driveHelp">W/S gaz · fren<br>A/D direksiyon · SPACE el freni<br>E ile in · direksiyonu yumuşak çevir</div></div>
 <div id="marketPrompt" class="hud-panel">[M] MARKETİ AÇ</div>
 <div id="stairHint" class="hud-panel">
 <div id="stairArrow"></div>
@@ -344,6 +359,7 @@ body.mobile .perk-grid { grid-template-columns:1fr; }
 <button class="tbtn" id="mFire" type="button"><span class="ti">🔥</span><span class="tl">ATEŞ</span></button>
 <button class="tbtn" id="mAds" type="button"><span class="ti">🎯</span><span class="tl">NİŞAN</span></button>
 <button class="tbtn" id="mJump" type="button"><span class="ti">⤒</span><span class="tl">ZIPLA</span></button>
+<button class="tbtn" id="mBrake" type="button"><span class="ti">⏹</span><span class="tl">EL FRENİ</span></button>
 <button class="tbtn" id="mReload" type="button"><span class="ti">⟳</span><span class="tl">ŞARJÖR</span></button>
 <button class="tbtn" id="mSprint" type="button"><span class="ti">»</span><span class="tl">KOŞU</span></button>
 <button class="tbtn" id="mDash" type="button"><span class="ti">⇢</span><span class="tl">ATIL</span></button>
@@ -487,6 +503,7 @@ body.mobile .perk-grid { grid-template-columns:1fr; }
 'use strict';
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const lerp = (a,b,t) => a + (b-a)*t;
+const moveToward = (v,target,maxStep) => v<target?Math.min(target,v+maxStep):Math.max(target,v-maxStep);
 const rand = (a,b) => a + Math.random()*(b-a);
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _q1 = new THREE.Quaternion();
@@ -494,7 +511,7 @@ const _dummy = new THREE.Object3D();
 const UP = new THREE.Vector3(0,1,0), FWD = new THREE.Vector3(0,0,1);
 function spr(o,xk,vk,k,d,dt,target){ o[vk] += (((target||0)-o[xk])*k - d*o[vk])*dt; o[xk] += o[vk]*dt; }
 let isMobile = false, gamePaused = false;
-const touch = { mx:0, my:0, sprint:false, crouch:false, sens:1, lookId:null, stickId:null, lx:0, ly:0, scx:0, scy:0, sr:1 };
+const touch = { mx:0, my:0, sprint:false, crouch:false, handbrake:false, sens:1, lookId:null, stickId:null, lx:0, ly:0, scx:0, scy:0, sr:1 };
 const IS_PHONE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
   || (navigator.maxTouchPoints>1 && Math.min(innerWidth,innerHeight)<820);
 const QUAL = {
@@ -1160,13 +1177,16 @@ const col=carCols[(Math.random()*carCols.length)|0];
 const body=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.7,4.4),col); body.position.y=0.72; body.castShadow=true; body.receiveShadow=true; g.add(body);
 const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.86,0.68,2.1),col); cabin.position.set(0,1.32,-0.15); cabin.castShadow=true; g.add(cabin);
 const gl=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.52,1.9),carGlassMat); gl.position.set(0,1.36,-0.15); g.add(gl);
-for(const [wx,wz] of [[0.92,1.45],[-0.92,1.45],[0.92,-1.45],[-0.92,-1.45]]){ const w=new THREE.Mesh(carWheelGeo,carTireMat); w.rotation.z=Math.PI/2; w.position.set(wx,0.42,wz); g.add(w); }
+const wheels=[];
+for(const [wx,wz] of [[0.92,1.45],[-0.92,1.45],[0.92,-1.45],[-0.92,-1.45]]){ const w=new THREE.Mesh(carWheelGeo,carTireMat); w.rotation.z=Math.PI/2; w.position.set(wx,0.42,wz); w.userData.front=wz>0; wheels.push(w); g.add(w); }
 const hlMat=new THREE.MeshBasicMaterial({ color:0xfff4c2 });
 for(const lx of [-0.65,0.65]){ const hl=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.16,0.08),hlMat); hl.position.set(lx,0.72,2.21); g.add(hl); }
+const brakeMat=new THREE.MeshBasicMaterial({ color:0x5b1111 });
+for(const lx of [-0.65,0.65]){ const light=new THREE.Mesh(new THREE.BoxGeometry(0.30,0.16,0.08),brakeMat); light.position.set(lx,0.72,-2.21); g.add(light); }
 scene.add(g);
 const carObs={ x:cxp,z:czp,r:2.3,h:1.5,stand:true,dead:false };
 obstacles.push(carObs);
-cars.push({ mesh:g, x:cxp, z:czp, rot:rot, speed:0, obs:carObs }); }
+cars.push({ mesh:g, x:cxp, z:czp, homeX:cxp, homeZ:czp, homeRot:rot, rot:rot, speed:0, lateral:0, steer:0, acceleration:0, wheels, brakeMat, brakeLights:[], gear:'N', hudTimer:0, crashCooldown:0, obs:carObs }); }
 indexSolids(); buildHeightCache();
 // =========================================================
 // STÜDYO ORTAM HARİTASI
@@ -2231,7 +2251,7 @@ const built=createArticulatedZombieMesh(T);
 this.mesh=built.root; this.parts=built.parts; this.details=built.details;
 this.mesh.position.set(x,0,z); scene.add(this.mesh);
 this.parts.armL.rotation.x=-1.15; this.parts.armR.rotation.x=-1.15;
-this.animPhase=rand(0,6.283); this.atkCooldown=0; this.stepTimer=0;
+this.animPhase=rand(0,6.283); this.atkCooldown=0; this.carHitCooldown=0; this.stepTimer=0;
 }
 launchDetachedPart(obj,imp,spin=11){
 if(flyingLimbs.length>=Q.limbs){ const o=flyingLimbs.shift(); if(o.body&&physWorld) physWorld.removeBody(o.body); scene.remove(o.mesh); }
@@ -2454,7 +2474,7 @@ if(this.stepTimer>=period){ this.stepTimer=0;
 if(dist<120) sfx.titanStep(this.type.titan);
 if(dist<55) player.shake=Math.max(player.shake,clamp(0.35*(1-dist/55),0,0.35)); }
 }
-if(this.atkCooldown>0) this.atkCooldown-=dt;
+if(this.atkCooldown>0) this.atkCooldown-=dt; if(this.carHitCooldown>0) this.carHitCooldown-=dt;
 const playerFeet=pp.y-(player.eyeH||EYE_H);
 const zTop=2.0*this.scale;
 // Düzeltme: sadece aynı katta + görüş hattı açıksa vurur (duvar/kat arkası yok)
@@ -2503,12 +2523,13 @@ const bloodOverlay=document.getElementById('bloodOverlay'), centerBanner=documen
 const killFeed=document.getElementById('killFeed'), inspectHint=document.getElementById('inspectHint');
 const audioBtn=document.getElementById('audioBtn'), ammoDisplay=document.getElementById('ammoDisplay');
 const doorPrompt=document.getElementById('doorPrompt'), floorVal=document.getElementById('floorVal');
+const driveHud=document.getElementById('driveHud'), driveSpeed=document.getElementById('driveSpeed'), driveGear=document.getElementById('driveGear'), driveHelp=document.getElementById('driveHelp');
 const marketPrompt=document.getElementById('marketPrompt');
 const stairHint=document.getElementById('stairHint'), stairArrow=document.getElementById('stairArrow'), stairText=document.getElementById('stairText');
 const platformScreen=document.getElementById('platformScreen'), pauseScreen=document.getElementById('pauseScreen');
 const touchLayer=document.getElementById('touchLayer'), touchUI=document.getElementById('touchUI');
 const mStick=document.getElementById('mStick'), mKnob=document.getElementById('mKnob');
-const mFire=document.getElementById('mFire'), mAds=document.getElementById('mAds'), mJump=document.getElementById('mJump');
+const mFire=document.getElementById('mFire'), mAds=document.getElementById('mAds'), mJump=document.getElementById('mJump'), mBrake=document.getElementById('mBrake');
 const mReload=document.getElementById('mReload'), mSprint=document.getElementById('mSprint'), mDash=document.getElementById('mDash');
 const mNade=document.getElementById('mNade'), mInspect=document.getElementById('mInspect'), mDoor=document.getElementById('mDoor');
 const mPause=document.getElementById('mPause'), mInspectBar=document.getElementById('mInspectBar');
@@ -2576,15 +2597,27 @@ sfx.pickup(); showKillBanner('🩹 +60 SAĞLIK'); updateHUD();
 function toggleCar(){
 if(gameOver||inShop||gamePaused) return;
 if(player.inCar){
-const c=player.inCar; player.inCar=null; sfx.stopEngine();
-c.speed=0; c.obs.x=c.x; c.obs.z=c.z; c.obs.dead=false;
-player.pos.set(c.x+Math.cos(c.rot)*2.6, EYE_H, c.z-Math.sin(c.rot)*2.6);
-player.velY=0; player.onGround=true;
-showKillBanner('🚗 ARABADAN İNİLDİ'); return;
+const c=player.inCar;
+if(Math.abs(c.speed)>1.4){ showKillBanner('🚗 ÖNCE FRENLE — HAREKET HALİNDEYKEN İNEMEZSİN'); return; }
+const sideX=Math.cos(c.rot), sideZ=-Math.sin(c.rot);
+const exits=[{x:c.x+sideX*2.9,z:c.z+sideZ*2.9},{x:c.x-sideX*2.9,z:c.z-sideZ*2.9},
+{x:c.x-Math.sin(c.rot)*3.2,z:c.z-Math.cos(c.rot)*3.2}];
+const exit=exits.find(p=>!zombieBlocked(p.x,p.z,PL_R,0,PL_H));
+if(!exit){ showKillBanner('🚗 KAPI AÇILMIYOR — ÇIKIŞ ALANI ENGELLİ'); return; }
+player.inCar=null; sfx.stopEngine();
+c.speed=0; c.lateral=0; c.steer=0; c.obs.x=c.x; c.obs.z=c.z; c.obs.dead=false;
+player.pos.set(exit.x,EYE_H,exit.z); player.yaw=Math.PI+c.rot; player.pitch=0;
+player.velY=0; player.onGround=true; leftMouseDown=false; triggerLatched=false;
+driveHud.style.display='none'; document.body.classList.remove('driving');
+showKillBanner('🚗 PARK ETTİ & ARAÇTAN İNDİ'); return;
 }
 if(nearCar){
-player.inCar=nearCar; nearCar.obs.dead=true; player.crouch=false; player.eyeH=EYE_H;
-showKillBanner('🚗 ARABAYA BİNİLDİ [W/S: Gaz, A/D: Yön, E: İn]');
+player.inCar=nearCar; nearCar.obs.dead=true; nearCar.lateral=0; nearCar.steer=0; touch.handbrake=false;
+player.crouch=false; player.eyeH=EYE_H; player.yaw=Math.PI+nearCar.rot; player.pitch=0;
+leftMouseDown=false; triggerLatched=false; setInspect(false);
+driveHud.style.display='flex'; document.body.classList.add('driving');
+driveHelp.innerHTML=isMobile?'JOYSTICK: GAZ & DİREKSİYON<br>EL FRENİ: SAĞ ÜST · E: İN':'W/S: GAZ & FREN · A/D: DİREKSİYON<br>SPACE: EL FRENİ · E: İN';
+showKillBanner('🚗 ARACA BİNDİN — W/S GAZ/FREN · A/D DİREKSİYON · SPACE EL FRENİ · E İN');
 }
 }
 function toggleDoor(){ if(!nearDoor) return; nearDoor.open=!nearDoor.open; nearDoor.target=nearDoor.open?-1.45:0; sfx.door(nearDoor.open); }
@@ -2604,7 +2637,7 @@ if(e.code==='KeyF'&&!was){ setInspect(!inspect.on); return; }
 if(e.code==='KeyE'&&!was){ if(player.inCar||nearCar){ toggleCar(); return; } toggleDoor(); return; }
 if(e.code==='KeyH'&&!was){ useMedkit(); return; }
 if(e.code==='KeyM'&&!was){ if(nearMarket&&!gamePaused) openShop(true); }
-if(e.code==='Space'&&player.onGround&&!inspect.on&&!player.crouch){ player.velY=cheatJump?16.5:8.4; player.onGround=false; sfx.jump(); }
+if(e.code==='Space'&&player.onGround&&!inspect.on&&!player.crouch&&!player.inCar){ player.velY=cheatJump?16.5:8.4; player.onGround=false; sfx.jump(); }
 if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!was){
 const now=performance.now();
 if(now-player.lastShiftTap<280&&player.stamina>=25&&player.dashTimer<=0&&!inspect.on){
@@ -2651,6 +2684,7 @@ addEventListener('mousemove',e=>{
 if(isMobile) return;
 if(!gameStarted||gameOver||gamePaused||document.pointerLockElement!==canvas) return;
 if(inspect.on){ inspect.yaw-=e.movementX*0.006; inspect.pitch=clamp(inspect.pitch-e.movementY*0.005,-0.75,0.75); return; }
+if(player.inCar) return;
 const sens=player.scopeLevel===2?0.00065:player.scopeLevel===1?0.0011:player.ads?0.0014:0.0021;
 player.yaw-=e.movementX*sens; player.pitch=clamp(player.pitch-e.movementY*sens,-1.42,1.42);
 });
@@ -2689,7 +2723,7 @@ sfx.wet(0.18+energy*0.22);
 }
 function fireCurrentWeapon(){
 const w=WEAPONS[currentWeaponIdx];
-if(inspect.on||player.reloading||player.fireTimer>0) return;
+if(player.inCar||inspect.on||player.reloading||player.fireTimer>0) return;
 if(!w.auto&&triggerLatched) return;
 if(w.mag<=0&&!cheatInfiniteAmmo){ startReload(); return; }
 triggerLatched=true; if(infAmmoT<=0&&!cheatInfiniteAmmo) w.mag--; player.fireTimer=w.fireRate;
@@ -3095,7 +3129,7 @@ touchUI.style.display = on ? 'block' : 'none';
 if(!on) resetTouch();
 }
 function resetTouch(){
-touch.mx=0; touch.my=0; touch.lookId=null; touch.stickId=null; touch.crouch=false; mCrouch.classList.remove('on');
+touch.mx=0; touch.my=0; touch.lookId=null; touch.stickId=null; touch.crouch=false; touch.handbrake=false; mCrouch.classList.remove('on'); mBrake.classList.remove('on');
 mKnob.style.transform='translate(0px,0px)';
 leftMouseDown=false; triggerLatched=false;
 [mFire,mAds,mJump,mReload,mDash,mNade].forEach(b=>b.classList.remove('on'));
@@ -3498,6 +3532,9 @@ fx.forEach(f=>{ scene.remove(f.sp); f.sp.material.dispose(); }); fx.length=0;
 for(const b of barrels){ b.exploded=false; b.hp=40; b.mesh.visible=true; if(b.obs) b.obs.dead=false; if(b.sol) b.sol.dead=false; }
 buildHeightCache();
 for(const d of doors){ d.open=false; d.ang=0; d.target=0; d.solid=true; d.hinge.rotation.y=0; }
+if(player.inCar){ player.inCar.obs.dead=false; player.inCar=null; sfx.stopEngine(); }
+for(const c of cars){ c.x=c.homeX; c.z=c.homeZ; c.rot=c.homeRot; c.speed=0; c.lateral=0; c.steer=0; c.hudTimer=0; c.crashCooldown=0; c.gear='N'; c.brakeMat.color.setHex(0x5b1111); c.wheels.forEach(w=>{ w.rotation.x=0; w.rotation.y=0; }); c.obs.x=c.x; c.obs.z=c.z; c.obs.dead=false; c.mesh.position.set(c.x,0,c.z); c.mesh.rotation.set(0,c.rot,0); }
+driveHud.style.display='none'; document.body.classList.remove('driving');
 player.pos.set(0,EYE_H,42); player.velY=0; player.onGround=true; player.yaw=Math.PI; player.pitch=0;
 player.money=0; player.hpLevel=0; player.dmgLevel=0; applyPerksToPlayer();
 inShop=false; bossToSpawn=0; swarmWave=false; fogWave=false; applyFog(false); shopScreen.style.display='none'; clearDmgNumbers();
@@ -3564,6 +3601,7 @@ if(touch.lookId!==e.pointerId) return; e.preventDefault();
 const dx=e.clientX-touch.lx, dy=e.clientY-touch.ly;
 touch.lx=e.clientX; touch.ly=e.clientY;
 if(inspect.on){ inspect.yaw-=dx*0.006*touch.sens; inspect.pitch=clamp(inspect.pitch-dy*0.005*touch.sens,-0.75,0.75); return; }
+if(player.inCar) return;
 const base=0.0042*touch.sens;
 const sens=player.scopeLevel===2?base*0.31:player.scopeLevel===1?base*0.52:player.ads?base*0.67:base;
 player.yaw-=dx*sens; player.pitch=clamp(player.pitch-dy*sens,-1.42,1.42);
@@ -3583,7 +3621,8 @@ btn.classList.add('on'); fn(); setTimeout(()=>btn.classList.remove('on'),110); }
 hold(mFire,()=>{ if(inspect.on){ setInspect(false); return; } leftMouseDown=true; if(navigator.vibrate) try{navigator.vibrate(6);}catch(e){} },
 ()=>{ leftMouseDown=false; triggerLatched=false; });
 tap(mAds,()=>toggleAimOrScope());
-tap(mJump,()=>{ if(player.onGround&&!inspect.on){ player.velY=8.4; player.onGround=false; sfx.jump(); } });
+tap(mJump,()=>{ if(!player.inCar&&player.onGround&&!inspect.on){ player.velY=8.4; player.onGround=false; sfx.jump(); } });
+hold(mBrake,()=>{ touch.handbrake=true; },()=>{ touch.handbrake=false; });
 tap(mReload,()=>startReload());
 tap(mNade,()=>{ if(!inspect.on) throwGrenade(); });
 tap(mInspect,()=>setInspect(!inspect.on));
@@ -3645,28 +3684,60 @@ if(keys['KeyD']) move.add(right); if(keys['KeyA']) move.sub(right); }
 if(isMobile&&!inspect.on&&(touch.mx||touch.my)){ move.addScaledVector(right,touch.mx); move.addScaledVector(forward,-touch.my); }
 if(player.inCar){
 const c=player.inCar;
-const gas=(keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0);
-const steer=(keys['KeyA']||keys['ArrowLeft']?1:0)-(keys['KeyD']||keys['ArrowRight']?1:0);
-const nitro=(keys['ShiftLeft']||keys['ShiftRight'])&&gas>0;
-const maxSpd=nitro?42:28, accel=nitro?38:22;
-if(gas!==0) c.speed=clamp(c.speed+gas*accel*dt,-12,maxSpd);
-else c.speed*=Math.pow(0.18,dt);
-const drift=keys['Space']?1.65:1.0;
-if(keys['Space']) c.speed*=Math.pow(0.55,dt);
-if(Math.abs(c.speed)>0.4) c.rot+=steer*2.3*drift*dt*(c.speed>=0?1:-1);
+const forwardKey=keys['KeyW']||keys['ArrowUp'];
+const reverseKey=keys['KeyS']||keys['ArrowDown'];
+const mobileThrottle=isMobile?-touch.my:0;
+const throttle=forwardKey||mobileThrottle>0.18?1:reverseKey||mobileThrottle<-0.18?-1:0;
+const steerInput=clamp((keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0)+(isMobile?touch.mx:0),-1,1);
+const handbrake=!!(keys['Space']||keys['ShiftLeft']||keys['ShiftRight']||(isMobile&&touch.handbrake));
+const lastSpeed=c.speed, forwardMax=26, reverseMax=8.5, driveThrottle=handbrake?0:throttle;
+if(driveThrottle&&c.speed*driveThrottle<-0.6) c.speed=moveToward(c.speed,0,19*dt);
+else if(driveThrottle) c.speed+=driveThrottle*(driveThrottle>0?10.5:6.5)*dt;
+else c.speed=moveToward(c.speed,0,(0.75+Math.abs(c.speed)*0.035)*dt);
+if(handbrake) c.speed=moveToward(c.speed,0,7.5*dt);
+c.speed=clamp(c.speed,-reverseMax,forwardMax);
+c.steer=lerp(c.steer,steerInput*(handbrake?0.55:0.43),Math.min(1,dt*5.5));
+const speedGrip=Math.min(1,Math.abs(c.speed)/3.5), grip=handbrake?0.56:0.88;
+c.rot+=c.speed/2.75*Math.tan(c.steer)*grip*speedGrip*dt;
+c.lateral=clamp(c.lateral+steerInput*Math.abs(c.speed)*(handbrake?0.22:0.035)*dt,-7,7);
+c.lateral*=Math.exp(-dt*(handbrake?0.85:4.8));
+c.acceleration=dt>0?clamp((c.speed-lastSpeed)/dt,-22,12):0;
+c.crashCooldown=Math.max(0,c.crashCooldown-dt);
 sfx.carEngine(c.speed);
-const nx=clamp(c.x+Math.sin(c.rot)*c.speed*dt,-MAP_HALF+4,MAP_HALF-4);
-const nz=clamp(c.z+Math.cos(c.rot)*c.speed*dt,-MAP_HALF+4,MAP_HALF-4);
-if(!rectBlocked(nx,nz,1.6)){ c.x=nx; c.z=nz; }
-else { c.speed*=-0.3; }
-c.mesh.position.set(c.x,0,c.z); c.mesh.rotation.y=c.rot;
-player.pos.set(c.x,1.55,c.z); player.velY=0; player.onGround=true;
-// Araba ile zombi ezme
-if(Math.abs(c.speed)>4){
-for(const z of zombies){ if(z.dead) continue;
-if(Math.hypot(z.mesh.position.x-c.x,z.mesh.position.z-c.z)<2.4){
-z.takeDamage(Math.abs(c.speed)*18,'body',new THREE.Vector3(Math.sin(c.rot),0.2,Math.cos(c.rot)),1.5,14);
+const vx=Math.sin(c.rot)*c.speed+Math.cos(c.rot)*c.lateral;
+const vz=Math.cos(c.rot)*c.speed-Math.sin(c.rot)*c.lateral;
+const nx=clamp(c.x+vx*dt,-MAP_HALF+4,MAP_HALF-4);
+const nz=clamp(c.z+vz*dt,-MAP_HALF+4,MAP_HALF-4);
+if(!zombieBlocked(nx,nz,1.25,0,1.8)){ c.x=nx; c.z=nz; }
+else {
+const impact=Math.abs(c.speed); c.speed=impact>8?-Math.min(2.5,impact*0.10):0; c.lateral*=0.12;
+if(impact>4&&c.crashCooldown<=0){
+c.crashCooldown=0.55; player.shake=Math.max(player.shake,clamp(impact*0.012,0.12,0.55));
+sfx.bodyThud(clamp(0.08+impact*0.012,0.08,0.32));
+if(impact>10) showKillBanner('💥 ÇARPIŞMA — HIZINI DÜŞÜR');
+}
+}
+c.obs.x=c.x; c.obs.z=c.z;
+c.mesh.position.set(c.x,0.02+Math.min(0.035,Math.abs(c.lateral)*0.004),c.z);
+c.mesh.rotation.set(0,c.rot,clamp(-c.lateral*0.012,-0.07,0.07));
+for(const wheel of c.wheels){ wheel.rotation.x+=c.speed*dt/0.42; wheel.rotation.y=wheel.userData.front?c.steer*0.70:0; }
+c.brakeMat.color.setHex(handbrake||throttle<0&&c.speed>0.1?0xff352d:0x5b1111);
+player.pos.set(c.x,1.55,c.z); player.yaw=Math.PI+c.rot; player.pitch=0; player.velY=0; player.onGround=true;
+// Aracın darbesi hız ve temas başına bir kez uygulanır; ezilme, zombiyi iterek aracı yavaşlatır.
+if(Math.abs(c.speed)>5){
+for(const z of zombies){ if(z.dead||z.carHitCooldown>0) continue;
+if(Math.hypot(z.mesh.position.x-c.x,z.mesh.position.z-c.z)<2.65){
+z.carHitCooldown=0.72;
+z.takeDamage(Math.abs(c.speed)*32,'body',new THREE.Vector3(Math.sin(c.rot),0.2,Math.cos(c.rot)),1.5,14);
+c.speed*=0.82;
 } } }
+c.hudTimer-=dt;
+if(c.hudTimer<=0){
+c.hudTimer=0.10;
+const absSpeed=Math.abs(c.speed), gear=absSpeed<0.5?'N':c.speed<0?'R':absSpeed<5?'1':absSpeed<10?'2':absSpeed<15?'3':absSpeed<20?'4':'5';
+c.gear=gear; driveSpeed.innerHTML=`${String(Math.round(absSpeed*3.6)).padStart(3,'0')}<small>KM/SA</small>`;
+driveGear.innerHTML=`<small>VİTES</small>${gear}`;
+}
 }
 if(player.inCar) move.set(0,0,0);
 if(move.lengthSq()>0) move.normalize();
@@ -3744,7 +3815,7 @@ inspect.blend=lerp(inspect.blend,inspect.on?1:0,Math.min(1,rdt*7));
 if(inspect.on) inspect.spin+=rdt*0.30;
 const targetAds=(player.ads||player.scopeLevel>0)?1:0;
 player.adsBlend=lerp(player.adsBlend,targetAds,Math.min(1,dt*(13/F.mass)));
-let targetFov=74;
+let targetFov=player.inCar?76:74;
 if(w.key==='sniper'&&player.scopeLevel>0) targetFov=player.scopeLevel===1?36:18;
 else if(player.ads) targetFov=w.adsFov;
 else if(player.sprinting) targetFov=80;
@@ -3764,12 +3835,17 @@ player.camP=clamp(player.camP,-0.5,0.5); player.push=clamp(player.push,-0.3,0.35
 if(player.inCar){
 const c=player.inCar;
 if(weaponRig) weaponRig.visible=false;
-camera.position.set(c.x-Math.sin(c.rot)*9.5, 6.8, c.z-Math.cos(c.rot)*9.5);
-camera.lookAt(c.x, 1.0, c.z);
+driveHud.style.display='flex'; document.body.classList.add('driving');
+const chase=_v1.set(c.x-Math.sin(c.rot)*6.2,3.45,c.z-Math.cos(c.rot)*6.2);
+camera.position.lerp(chase,1-Math.exp(-rdt*5.5));
+const look=_v2.set(c.x+Math.sin(c.rot)*1.45,1.0,c.z+Math.cos(c.rot)*1.45);
+camera.lookAt(look);
+if(player.shake>0.001) player.shake=Math.max(0,player.shake-rdt*2.4);
+camera.rotation.z=clamp(-c.lateral*0.005,-0.045,0.045);
 } else {
 if(weaponRig) weaponRig.visible=true;
+driveHud.style.display='none'; document.body.classList.remove('driving');
 camera.position.set(player.pos.x,player.pos.y+bob-player.land*0.10-player.push*0.28,player.pos.z);
-}
 camera.rotation.y=player.yaw+player.camY; camera.rotation.x=player.pitch+player.camP;
 camera.getWorldDirection(_v1); camera.position.addScaledVector(_v1,-player.push);
 if(player.shake>0.001){ const sh=player.shake;
@@ -3777,6 +3853,7 @@ camera.rotation.z=rand(-0.03,0.03)*sh+player.camR+player.strafeRoll*0.35;
 camera.rotation.x+=rand(-0.012,0.012)*sh; camera.rotation.y+=rand(-0.012,0.012)*sh;
 player.shake=Math.max(0,player.shake-dt*2.4); }
 else camera.rotation.z=player.camR+player.strafeRoll*0.35;
+}
 // Gölge throttle: autoUpdate kapalı seviyelerde (düşük/orta/perf) güneş hareketini periyodik yakala
 if(Q.shadow>0 && !renderer.shadowMap.autoUpdate){ shadowTick++;
 if(shadowTick%(Q.sEvery||2)===0) renderer.shadowMap.needsUpdate=true; }
