@@ -2233,7 +2233,9 @@ for(const b of BLD) if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1) return true;
 return false;
 }
 function zombieCollisionRadius(scale){ return Math.min(0.34*scale,0.95); }
+function zombieCanEnterBuildings(z){ return z.type.kind==='walker'||z.type.kind==='runner'; }
 function zombiePursuitTarget(z,pp,approachRadius,dt){
+const canEnter=zombieCanEnterBuildings(z);
 const building=BLD.find(b=>pp.x>b.x0&&pp.x<b.x1&&pp.z>b.z0&&pp.z<b.z1);
 if(!building){ z.entryRouteBuilding=null; return {x:pp.x+Math.cos(z.flankAngle)*approachRadius,z:pp.z+Math.sin(z.flankAngle)*approachRadius,entering:false}; }
 const insideTargetBuilding=z.mesh.position.x>building.x0&&z.mesh.position.x<building.x1&&z.mesh.position.z>building.z0&&z.mesh.position.z<building.z1;
@@ -2256,10 +2258,11 @@ if(Math.hypot(z.mesh.position.x-sideX,z.mesh.position.z-sideFrontZ)>0.45) return
 z.entryRouteStage=2;
 }
 const doorDist=Math.hypot(z.mesh.position.x-door.px,z.mesh.position.z-door.pz);
-if(door.solid&&door.target>-0.1&&z.mesh.position.z<building.z0-0.5&&Math.abs(z.mesh.position.x-door.px)<4.8&&doorDist<4.8){
+if(canEnter&&door.solid&&door.target>-0.1&&z.mesh.position.z<building.z0-0.5&&Math.abs(z.mesh.position.x-door.px)<4.8&&doorDist<4.8){
  door.zombieOpenT=(door.zombieOpenT||0)+dt;
  if(door.zombieOpenT>=0.45){ door.open=true; door.target=-1.45; door.zombieOpenT=0; }
 }
+if(!canEnter) return {x:door.px,z:building.z0-2.1,entering:true};
 if(!door.solid){
 if(Math.abs(z.mesh.position.x-door.px)>0.25) return {x:door.px,z:building.z0-2.1,entering:true};
 return {x:door.px,z:building.z0+1.9,entering:true};
@@ -2267,20 +2270,20 @@ return {x:door.px,z:building.z0+1.9,entering:true};
 return {x:door.px,z:building.z0-2.1,entering:true};
 }
 const ZOMBIE_DETOUR_ANGLES=[0.55,-0.55,1.05,-1.05,1.57,-1.57,2.25,-2.25,Math.PI];
-function chooseZombieDetour(x,z,tx,tz,step,r,height,side=1){
+function chooseZombieDetour(x,z,tx,tz,step,r,height,side=1,allowBuildings=true){
 const dx=tx-x, dz=tz-z, dist=Math.hypot(dx,dz); if(dist<0.001) return null;
 const ux=dx/dist, uz=dz/dist; let best=null, bestScore=Infinity;
 for(const angle of ZOMBIE_DETOUR_ANGLES){
 const ca=Math.cos(angle), sa=Math.sin(angle), vx=ux*ca+uz*sa, vz=uz*ca-ux*sa;
 const nx=x+vx*step, nz=z+vz*step;
-if(zombieBlocked(nx,nz,r,0,height)) continue;
+if(zombieBlocked(nx,nz,r,0,height)||(!allowBuildings&&zombieInsideBuilding(nx,nz))) continue;
 const remaining=Math.hypot(tx-nx,tz-nz);
 const score=remaining+Math.abs(angle)*0.42+(angle*side<0?0.10:0);
 if(score<bestScore){ bestScore=score; best={x:nx,z:nz,side:Math.sign(angle)||side}; }
 }
 return best;
 }
-function separateZombieFromPack(z,bodyR,height){
+function separateZombieFromPack(z,bodyR,height,allowBuildings=true){
 let sx=0, sz=0;
 for(const other of zombies){
 if(other===z||other.dead) continue;
@@ -2298,7 +2301,7 @@ if(mag<0.001) return;
 if(mag>0.20){ sx*=0.20/mag; sz*=0.20/mag; }
 const x=z.mesh.position.x, zz=z.mesh.position.z;
 const candidates=[[x+sx,zz+sz],[x+sx,zz],[x,zz+sz]];
-for(const p of candidates){ if(!zombieBlocked(p[0],p[1],bodyR,0,height)){ z.mesh.position.x=p[0]; z.mesh.position.z=p[1]; return; } }
+for(const p of candidates){ if(!zombieBlocked(p[0],p[1],bodyR,0,height)&&(allowBuildings||!zombieInsideBuilding(p[0],p[1]))){ z.mesh.position.x=p[0]; z.mesh.position.z=p[1]; return; } }
 }
 function rectBlocked(x,z,r){
 for(let i=0;i<blockRects.length;i++){ const b=blockRects[i];
@@ -2467,6 +2470,7 @@ const dist=Math.hypot(dx,dz);
 const targetYaw=Math.atan2(dx,dz), yawDelta=Math.atan2(Math.sin(targetYaw-this.mesh.rotation.y),Math.cos(targetYaw-this.mesh.rotation.y));
 this.mesh.rotation.y+=clamp(yawDelta,-2.8*dt,2.8*dt);
 const bodyR=zombieCollisionRadius(this.scale);
+const canEnterBuildings=zombieCanEnterBuildings(this);
 const approachRadius=clamp(bodyR*1.55,0.70,1.15);
 const pursuit=zombiePursuitTarget(this,pp,approachRadius,dt);
 const tx=pursuit.x, tz=pursuit.z;
@@ -2479,29 +2483,29 @@ const chaseBoost=this.aggroed?(this.type.kind==='runner'?1.08:1.12):1;
 const ms=this.speed*chaseBoost*dt;
 const nx=zx+(tdx/(tdist||1))*ms, nz=zz+(tdz/(tdist||1))*ms;
 const zH=Math.min(2.65,Math.max(1.8,1.95*this.scale+0.25));
-let blocked=zombieBlocked(nx,nz,bodyR,0,zH);
+let blocked=zombieBlocked(nx,nz,bodyR,0,zH)||(!canEnterBuildings&&zombieInsideBuilding(nx,nz));
 if(!blocked){ this.mesh.position.x=nx; this.mesh.position.z=nz; this.navTarget=null; this.navTimer=0; }
 else {
 this.navTimer=Math.max(0,this.navTimer-dt);
 if(this.navTarget){
 const nd=Math.hypot(this.navTarget.x-zx,this.navTarget.z-zz);
 const sx=zx+(this.navTarget.x-zx)/(nd||1)*ms, sz=zz+(this.navTarget.z-zz)/(nd||1)*ms;
-if(nd<0.75||this.navTimer<=0||zombieBlocked(sx,sz,bodyR,0,zH)) this.navTarget=null;
+if(nd<0.75||this.navTimer<=0||zombieBlocked(sx,sz,bodyR,0,zH)||(!canEnterBuildings&&zombieInsideBuilding(sx,sz))) this.navTarget=null;
 }
 if(!this.navTarget){
 const navDistance=Math.max(1.2,Math.min(2.8,this.speed*0.48));
-this.navTarget=chooseZombieDetour(zx,zz,tx,tz,navDistance,bodyR,zH,this.pathSide);
+this.navTarget=chooseZombieDetour(zx,zz,tx,tz,navDistance,bodyR,zH,this.pathSide,canEnterBuildings);
 if(this.navTarget){ this.pathSide=this.navTarget.side; this.navTimer=0.8; }
 }
 if(this.navTarget){
 const nd=Math.hypot(this.navTarget.x-zx,this.navTarget.z-zz);
 const sx=zx+(this.navTarget.x-zx)/(nd||1)*Math.min(ms,nd), sz=zz+(this.navTarget.z-zz)/(nd||1)*Math.min(ms,nd);
-if(!zombieBlocked(sx,sz,bodyR,0,zH)){ this.mesh.position.x=sx; this.mesh.position.z=sz; }
+if(!zombieBlocked(sx,sz,bodyR,0,zH)&&(canEnterBuildings||!zombieInsideBuilding(sx,sz))){ this.mesh.position.x=sx; this.mesh.position.z=sz; }
 else { this.navTarget=null; this.navTimer=0; }
 }
 }
 }
-if(frameNo%2===0) separateZombieFromPack(this,bodyR,Math.min(2.65,Math.max(1.8,1.95*this.scale+0.25)));
+if(frameNo%2===0) separateZombieFromPack(this,bodyR,Math.min(2.65,Math.max(1.8,1.95*this.scale+0.25)),canEnterBuildings);
 this.mesh.position.x=clamp(this.mesh.position.x,-MAP_HALF+3,MAP_HALF-3);
 this.mesh.position.z=clamp(this.mesh.position.z,-MAP_HALF+3,MAP_HALF-3);
 // --- SES: ortam homurtusu + fark etme çığlığı (global hız sınırlı) ---
