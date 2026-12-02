@@ -314,3 +314,186 @@ body {
   #objective { font-size: 12px; padding: 6px 10px; max-width: 66vw; }
   .caughtText { font-size: 26px; letter-spacing: 5px; }
 }
+
+/* ================= AŞAMA 2 EKLERİ ================= */
+
+#objectiveSub {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: #6e675c;
+  text-transform: uppercase;
+}
+
+/* --- 5 kaçış yolu paneli --- */
+#sidePanel {
+  position: absolute;
+  top: 76px;
+  right: 18px;
+  width: 214px;
+  padding: 12px 13px;
+  background: rgba(8, 8, 10, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  backdrop-filter: blur(6px);
+  font-size: 11px;
+}
+.panelTitle {
+  font-size: 9px;
+  letter-spacing: 2.6px;
+  color: #8b8375;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+.panelTitle span { color: var(--gold); }
+.panelTitle.small { margin-top: 12px; }
+.escRow {
+  display: grid;
+  grid-template-columns: 16px 1fr 44px 26px;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 0;
+  color: #9a9284;
+  transition: color 0.2s;
+}
+.escRow.active { color: #e6ddc8; }
+.escRow.active .escName { font-weight: 600; }
+.escRow.done { color: #78a878; }
+.escRow.done .escName { text-decoration: line-through; opacity: 0.75; }
+.escIcon { font-size: 12px; }
+.escName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; letter-spacing: 0.4px; }
+.escBar { height: 3px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; }
+.escBar i { display: block; height: 100%; background: linear-gradient(90deg, #8a6a30, #d9b23a); transition: width 0.3s; }
+.escRow.done .escBar i { background: #5e8a5e; }
+.escNum { font-size: 9px; text-align: right; color: #6e675c; }
+
+/* --- kod defteri --- */
+.codeRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0;
+  font-size: 10.5px;
+  color: #b8ae98;
+}
+.codeRow b {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 2.5px;
+  color: #e8c86a;
+  background: rgba(217, 178, 58, 0.1);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+.codeEmpty { font-size: 10px; color: #6a635a; font-style: italic; }
+
+/* --- cephane --- */
+#ammo {
+  position: absolute;
+  right: 26px;
+  bottom: 82px;
+  font-size: 22px;
+  font-family: ui-monospace, monospace;
+  color: #e8dcc0;
+  text-shadow: 0 2px 10px #000;
+  letter-spacing: 2px;
+}
+#ammo b { font-size: 26px; color: #f0c860; }
+#ammo.empty b { color: #a83a2a; animation: blink 0.7s infinite; }
+
+/* --- sinema barları (jumpscare) --- */
+#cinebar { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
+#cinebar .bar {
+  position: absolute; left: 0; right: 0; height: 11vh;
+  background: #000;
+  animation: cineIn 0.45s ease-out both;
+}
+#cinebar .top { top: 0; }
+#cinebar .bottom { bottom: 0; }
+@keyframes cineIn { from { height: 0; } to { height: 11vh; } }
+
+/* --- PIN paneli --- */
+#pinOverlay {
+  position: absolute; inset: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 4, 6, 0.86);
+  backdrop-filter: blur(3px);
+}
+.pinCard {
+  width: min(300px, 88vw);
+  padding: 22px;
+  background: linear-gradient(180deg, #14110e, #0b0a09);
+  border: 1px solid rgba(217, 178, 58, 0.25);
+  border-radius: 12px;
+  box-shadow: 0 30px 90px #000;
+  text-align: center;
+}
+.pinTitle {
+  font-size: 11px; letter-spacing: 3px; color: #d9b23a;
+  margin-bottom: 16px;
+}
+#pinDots { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+#pinDots .dot {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 1.5px solid rgba(217, 178, 58, 0.4);
+  transition: background 0.1s, transform 0.1s;
+}
+#pinDots .dot.on { background: #e8c86a; transform: scale(1.15); box-shadow: 0 0 12px #d9b23a; }
+#pinKeys {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
+  margin-bottom: 16px;
+}
+#pinKeys button {
+  padding: 15px 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: #e6ddc8;
+  font-size: 19px;
+  font-family: ui-monospace, monospace;
+  cursor: pointer;
+  transition: background 0.12s, transform 0.08s;
+}
+#pinKeys button:hover { background: rgba(217, 178, 58, 0.16); }
+#pinKeys button:active { transform: scale(0.94); }
+#pinClose {
+  width: 100%; padding: 11px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  color: #8b8375; font-size: 11px; letter-spacing: 2px; cursor: pointer;
+}
+
+/* --- not başlığı --- */
+.noteCard h3 {
+  margin: 0 0 12px;
+  font-size: 13px; letter-spacing: 3px; color: #d9b23a;
+  text-transform: uppercase;
+}
+
+/* --- envanter: tüfek --- */
+.invItem.gun b { background: #6a2a22; }
+
+/* --- mobil ekstra düğmeler --- */
+#btnFire {
+  position: absolute; right: 108px; bottom: calc(126px + var(--safe));
+  width: 66px; height: 66px;
+  background: radial-gradient(circle, rgba(180, 50, 30, 0.9), rgba(90, 20, 12, 0.92));
+  border: 2px solid rgba(255, 120, 80, 0.45);
+  border-radius: 50%;
+  color: #ffd0c0; font-size: 24px;
+  pointer-events: auto; touch-action: none;
+}
+#btnReload { right: 30px; bottom: calc(190px + var(--safe)); }
+#btnWeapon { right: 30px; bottom: calc(252px + var(--safe)); }
+#btnFire:active { transform: scale(0.92); }
+
+/* --- kaçış listesi daraltma (mobil) --- */
+@media (max-width: 720px) {
+  #sidePanel { width: 158px; top: 68px; right: 10px; padding: 8px 9px; }
+  .escName { font-size: 9px; }
+  .escRow { grid-template-columns: 13px 1fr 30px 22px; gap: 4px; }
+  .escBar { height: 2px; }
+  #ammo { right: 18px; bottom: 140px; font-size: 18px; }
+}

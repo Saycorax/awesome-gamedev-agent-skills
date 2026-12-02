@@ -1,32 +1,35 @@
 /**
- * KARA EV — giriş noktası.
- * Sahne, oyuncu, canavar, oyun kuralları ve arayüzü birbirine bağlar.
+ * KARA EV — giriş noktası (Aşama 2).
+ * Sahne, oyuncu, canavar, ragdoll, pompalı, oyun kuralları ve arayüzü bağlar.
  */
 
 import * as THREE from 'three';
 import { Input } from './core/input.js';
 import { AudioFx } from './core/audio.js';
 import { CollisionWorld } from './world/collision.js';
-import { House } from './world/house.js';
-import { itemWorldPositions, PLAYER_SPAWN, DIFFICULTY } from './world/blueprint.js';
+import { Mansion } from './world/mansion.js';
+import { PLAYER_SPAWN, DIFFICULTY, FLOORS } from './world/plan.js';
 import { Player } from './entities/player.js';
 import { Granny } from './entities/granny.js';
 import { Game, PHASE } from './systems/game.js';
+import { Ragdoll } from './systems/ragdoll.js';
+import { Shotgun } from './systems/weapon.js';
+import { Jumpscare } from './systems/jumpscare.js';
 import { Hud } from './ui/hud.js';
 import * as TX from './world/textures.js';
 
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-const BEST_KEY = 'karaev_best';
+const BEST_KEY = 'karaev_best2';
 
 /* ------------------------------ sahne ------------------------------ */
 
 const canvas = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: !isTouch,          // mobilde kapalı: ucuz ve yeterli
+  antialias: !isTouch,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.4 : 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.35 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = !isTouch;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -35,13 +38,12 @@ renderer.toneMappingExposure = isTouch ? 1.45 : 1.2;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x07070a, 0.032);
+scene.fog = new THREE.FogExp2(0x07070a, 0.028);
 
-const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 180);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 200);
 camera.rotation.order = 'YXZ';
-camera.position.set(13.5, 1.68, 18.2);
-
-// Dış görüş: pencere arkası için çok hafif ay ışığı zaten evde var.
+scene.add(camera);
+camera.position.set(19, 1.68, 25.5);
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -52,16 +54,17 @@ addEventListener('resize', () => {
 /* ------------------------------ kurulum ------------------------------ */
 
 const collision = new CollisionWorld();
-const house = new House(scene);
-house.registerCollisions(collision);
-collision.staticItems = house.itemMeshes;
+const mansion = new Mansion(scene);
+mansion.registerCollisions(collision);
 
 const input = new Input(canvas);
 const audio = new AudioFx();
 const hud = new Hud({ isTouch });
 hud.setupTouch(input);
+const ragdoll = new Ragdoll(scene);
+const shotgun = new Shotgun(camera);
+const jumpscare = new Jumpscare(camera, scene);
 
-// Fare kilidi alınamazsa (iframe/izin): sürükleyerek bak moduna geç ve uyar.
 let lockWarned = false;
 input.onLockError = () => {
   if (lockWarned) return;
@@ -78,11 +81,12 @@ let difficulty = 'normal';
 let menuOpen = true;
 let paused = false;
 let flashlight = null;
+let cinActive = false;
 
 /* ------------------------------ el feneri ------------------------------ */
 
 function buildFlashlight() {
-  const light = new THREE.SpotLight(0xfff2cc, 0, 16, Math.PI / 7.5, 0.45, 1.2);
+  const light = new THREE.SpotLight(0xfff2cc, 0, 18, Math.PI / 7.5, 0.45, 1.2);
   light.position.set(0, 0, 0);
   const target = new THREE.Object3D();
   target.position.set(0, 0, -1);
@@ -96,16 +100,19 @@ buildFlashlight();
 
 function startGame(diff) {
   difficulty = diff;
-  // Temizlik: eski aktörler
   if (granny) scene.remove(granny.mesh);
+  ragdoll.stop();
+  jumpscare.reset();
+  cinActive = false;
 
   const spawn = PLAYER_SPAWN;
   player = new Player(collision, spawn);
   player.yaw = spawn.yaw;
   player.lives = DIFFICULTY[diff].lives;
   granny = new Granny(scene, collision, diff);
-  game = new Game({ player, granny, house, audio, difficulty: diff, objective: true });
-  game.registerInitialItemPositions(itemWorldPositions());
+  granny.teleport(30, 20, 2);
+  game = new Game({ player, granny, mansion, audio, difficulty: diff, ragdoll });
+  game.weapon = shotgun;
 
   input.yaw = spawn.yaw;
   input.pitch = 0;
@@ -116,19 +123,24 @@ function startGame(diff) {
   hud.show('hud', true);
   hud.show('end', false);
   hud.show('pause', false);
+  hud.closeNote();
+  hud.closePin();
+  hud.escCache = '';
+  hud.codeCache = '';
   menuOpen = false;
   paused = false;
-  hud.closeNote();
   if (!isTouch) input.lockPointer();
   audio.init();
   audio.resume();
 
-  // Önceki oyundan açılmış kapıları kapat
-  for (const d of house.doors) {
-    house.closeDoor(d);
-  }
-  // Toplanmış eşyaları geri koy
-  house.resetItems();
+  for (const d of mansion.doors) mansion.setDoorOpen(d, false);
+  mansion.resetItems();
+  mansion.updateEscapeVisuals(new Set());
+  shotgun.unequip();
+  shotgun.shells = 0;
+  camera.fov = 72;
+  camera.updateProjectionMatrix();
+  hud.toast('Merhaba. Fenerini bul, notları oku. 5 çıkış var.', 5000);
 }
 
 /* ------------------------------ menü ------------------------------ */
@@ -165,6 +177,19 @@ document.getElementById('noteClose').addEventListener('click', () => {
   if (!isTouch) input.lockPointer();
 });
 
+hud.onPinKey = (k) => {
+  if (!game?.pinTarget) return;
+  game.pinPress(k);
+  hud.updatePin(game.pinEntry);
+  if (game.pinError) { game.pinError = 0; }
+};
+hud.onPinClose = () => {
+  game?.closePin();
+  hud.closePin();
+  input.pressed.clear();
+  if (!isTouch) input.lockPointer();
+};
+
 function resumeGame() {
   paused = false;
   hud.show('pause', false);
@@ -175,6 +200,7 @@ function resumeGame() {
 
 function pauseGame() {
   if (menuOpen || paused || !game) return;
+  if (game.phase === PHASE.DEAD || game.phase === PHASE.ESCAPED || game.phase === PHASE.CAUGHT) return;
   paused = true;
   hud.show('pause', true);
   input.enabled = false;
@@ -184,16 +210,18 @@ function pauseGame() {
 function toMenu() {
   paused = false;
   menuOpen = true;
-  if (game) {
-    game.phase = PHASE.MENU;
-  }
+  if (game) game.phase = PHASE.MENU;
   input.enabled = false;
   input.unlockPointer();
+  ragdoll.stop();
+  jumpscare.reset();
   hud.show('pause', false);
   hud.show('end', false);
   hud.show('hud', false);
   hud.show('menu', true);
   hud.show('caught', false);
+  hud.closeNote();
+  hud.closePin();
   updateBest();
 }
 
@@ -201,37 +229,47 @@ function updateBest() {
   try {
     const best = JSON.parse(localStorage.getItem(BEST_KEY) || 'null');
     const el = document.getElementById('menuBest');
-    if (best) el.textContent = `En iyi kaçış: ${best.time} · ${best.diff}`;
+    if (best && best.win) el.textContent = `En iyi kaçış: ${best.time} · ${best.diff} · ${best.esc ?? ''}`;
+    else if (best) el.textContent = `En iyi: henüz kaçamadın · ${best.diff}`;
   } catch { /* localStorage yok */ }
 }
 updateBest();
 
-/* ------------------------------ duraklatma ------------------------------ */
+/* ------------------------------ klavye ------------------------------ */
 
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
-    if (!menuOpen && !paused && game && game.phase !== PHASE.DEAD && game.phase !== PHASE.ESCAPED) {
-      pauseGame();
-    } else if (paused) {
-      resumeGame();
-    }
+    if (hud.pinOpen) { hud.onPinClose(); return; }
+    if (hud.noteOpen) { hud.closeNote(); if (!isTouch) input.lockPointer(); return; }
+    if (!menuOpen && !paused && game && game.phase === PHASE.PLAYING) pauseGame();
+    else if (paused) resumeGame();
   }
   if (e.code === 'KeyM') {
     audio.setMuted(!audio.muted);
     hud.toast(audio.muted ? 'Ses kapalı' : 'Ses açık', 1200);
   }
+  // PIN paneli açıkken sayı tuşları
+  if (hud.pinOpen && game?.pinTarget) {
+    if (/^Digit[0-9]$/.test(e.code)) { hud.onPinKey(e.code.slice(5)); }
+    else if (e.code === 'Backspace') hud.onPinKey('back');
+    else if (e.code === 'KeyC') hud.onPinKey('clear');
+  }
 });
 document.addEventListener('pointerlockchange', () => {
-  // Pointer lock tarayıcı tarafından reddedildiyse (iframe, izin vb.) oyunu
-  // duraklatma: klavye + sürükleme ile oynanabilsin.
   if (document.pointerLockElement) return;
-  if (isTouch || menuOpen || paused || hud.noteOpen) return;
+  if (isTouch || menuOpen || paused || hud.noteOpen || hud.pinOpen) return;
   if (!game || game.phase !== PHASE.PLAYING) return;
   if (game.__lockAvailable === false) return;
   pauseGame();
 });
 window.addEventListener('blur', () => {
   if (!menuOpen && !paused && game?.phase === PHASE.PLAYING) pauseGame();
+});
+
+// Ateş: fare sol tuşu
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button !== 0 || isTouch || menuOpen || paused) return;
+  if (game?.weapon?.equipped && game.phase === PHASE.PLAYING && input.locked) game.fireWeapon();
 });
 
 /* ------------------------------ döngü ------------------------------ */
@@ -248,64 +286,86 @@ function loop() {
     input.update();
     if (hud.noteOpen) {
       handleNoteInput();
+    } else if (hud.pinOpen) {
+      if (input.consumePressed('KeyE') || input.consumeButton('interact')) { hud.onPinClose(); }
     } else {
       game.update(dt, input);
       handleEvents();
     }
     if (input.consumeButton('pause')) pauseGame();
+    if (input.consumeButton('interact') && game.phase === PHASE.PLAYING && !hud.noteOpen) {
+      // mobil E düğmesi: game.update zaten tüketti; burada sadece güvenlik
+    }
+    if (game.weapon?.equipped && input.consumeButton('fire')) game.fireWeapon();
   }
 
-  // Kamera
+  // --- kamera ---
   if (player) {
     if (!menuOpen && !paused) {
       player.yaw = input.yaw;
       player.pitch = input.pitch;
     }
-    const eye = player.eyePosition();
-    camera.position.set(eye.x, eye.y, eye.z);
-    camera.rotation.y = input.yaw;
-    camera.rotation.x = input.pitch;
-    if (player.hidden) {
-      // Saklanırken karanlık, dar görüş
-      camera.position.y = 0.9;
+    if (!cinActive) {
+      const eye = player.eyePosition();
+      camera.position.set(eye.x, eye.y, eye.z);
+      camera.rotation.y = input.yaw;
+      camera.rotation.x = input.pitch;
+      camera.rotation.z = 0;
+      if (player.hidden) camera.position.y = player.baseY + 0.95;
+      if (game && game.granny.isChasing && !player.hidden) {
+        const shake = 0.012 * (0.5 + game.grannyNear);
+        camera.position.x += (Math.random() - 0.5) * shake;
+        camera.position.y += (Math.random() - 0.5) * shake;
+      }
     }
-    // Korku: kamera titremesi
-    if (game && game.granny.isChasing && !player.hidden) {
-      const shake = 0.012 * (0.5 + game.grannyNear);
-      camera.position.x += (Math.random() - 0.5) * shake;
-      camera.position.y += (Math.random() - 0.5) * shake;
-    }
-    // Yakalanma: kafayı canavara çevir
-    if (game && game.phase === PHASE.CAUGHT) {
-      const g = game.granny;
-      const targetYaw = Math.atan2(g.x - player.x, g.z - player.z) + Math.PI;
-      let d = ((targetYaw - input.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
-      input.yaw += d * Math.min(1, dt * 6);
-      input.pitch += (-0.12 - input.pitch) * Math.min(1, dt * 4);
-    }
-    // El feneri
+    // el feneri
     if (flashlight) {
       const fe = player.flashlight && !player.hidden && player.battery > 0;
-      flashlight.light.intensity += ((fe ? (player.crouching ? 22 : 34) : 0) - flashlight.light.intensity) * Math.min(1, dt * 10);
+      flashlight.light.intensity += ((fe ? 34 : 0) - flashlight.light.intensity) * Math.min(1, dt * 10);
       flashlight.light.position.set(camera.position.x, camera.position.y - 0.12, camera.position.z);
       const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
       flashlight.target.position.copy(camera.position).addScaledVector(dir, 4);
     }
   }
 
-  if (house) {
-    house.update(dt, elapsed, game ? game.grannyNear : 0);
-  }
-
+  // --- canavar / ragdoll ---
   if (game) {
-    audio.grannyProximity = game.grannyNear;
+    if (game.ragdollActive && ragdoll.active) {
+      const solids = collision.boxesFor(granny.floor);
+      ragdoll.update(dt, solids, granny.y);
+    }
+    if (game.phase === PHASE.CAUGHT) {
+      // jumpscare sinematiği
+      if (!cinActive) {
+        cinActive = true;
+        jumpscare.start(granny, () => {
+          cinActive = false;
+          game.finishJumpscare();
+          handleEvents();
+        });
+      }
+      jumpscare.update(dt);
+      if (game.jumpscareTime > 1.25 && !granny.stunned) {
+        // yüz yakınlaşması sırasında korku ışığı
+        granny.glowLight.intensity = 6 + Math.sin(elapsed * 40) * 3;
+      }
+    } else if (cinActive) {
+      cinActive = false;
+      jumpscare.reset();
+      camera.rotation.z = 0;
+    }
   }
 
-  // HUD ~20 fps yeterli
+  if (mansion) mansion.update(dt, elapsed, game ? game.grannyNear : 0);
+  if (game) audio.grannyProximity = game.grannyNear;
+  shotgun.update(dt, player?.sprinting);
+
+  // HUD
   hudTick += dt;
   if (hudTick > 0.05 && game && !menuOpen) {
     hudTick = 0;
     hud.update(0.05, game);
+    if (hud.pinOpen && game.pinTarget) hud.updatePin(game.pinEntry);
   }
 
   renderer.render(scene, camera);
@@ -315,38 +375,54 @@ function loop() {
 /* ------------------------------ olaylar ------------------------------ */
 
 function handleEvents() {
+  if (!game) return;
   for (const e of game.drainEvents()) {
     switch (e.type) {
       case 'toast': hud.toast(e.text); break;
       case 'note':
-        hud.openNote(e.text);
+        hud.openNote(e.title, e.text);
         input.pressed.clear();
         input.unlockPointer();
         break;
+      case 'pin_open':
+        hud.openPin(e.label);
+        input.unlockPointer();
+        break;
+      case 'pin_close':
+        hud.closePin();
+        if (!isTouch && game.phase === PHASE.PLAYING) input.lockPointer();
+        break;
+      case 'escape_step':
+        if (e.done >= e.total) hud.toast(`✅ ${e.escapeId.toUpperCase()} HAZIR!`, 3200);
+        break;
+      case 'granny_down':
+        hud.toast('Granny yere serildi! Kısa bir süre kalkamaz.', 3200);
+        break;
+      case 'shot':
+        break;
       case 'caught':
-        // ekran zaten phase ile gösteriliyor
+        hud.toast('KAÇAMIYORSUN!', 900);
         break;
       case 'dead': {
         const best = getBest();
         setTimeout(() => {
           hud.showEnd({
             title: 'ÖLDÜN',
-            text: `Evin sahibi seni buldu.\nSüre: ${game.summaryText()}\nZorluk: ${DIFFICULTY[difficulty].label}`,
+            text: `Evin sahibi seni yakaladı.\nDayanma süresi: ${game.summaryText()}\nZorluk: ${DIFFICULTY[difficulty].label}`,
             win: false,
-            best: best ? `En iyi: ${best.time}` : '',
+            best: best?.win ? `En iyi: ${best.time}` : '',
           });
           input.enabled = false;
           input.unlockPointer();
         }, 900);
-        saveBest();
         break;
       }
       case 'win': {
-        saveBest(true);
+        saveBest(true, e.escape);
         setTimeout(() => {
           hud.showEnd({
             title: 'KAÇTIN',
-            text: `Kara Ev'den kurtuldun.\nSüre: ${game.summaryText()}\nZorluk: ${DIFFICULTY[difficulty].label}\nKalan can: ${game.lives}`,
+            text: `${e.escape} ile kaçtın!\nSüre: ${game.summaryText()}\nZorluk: ${DIFFICULTY[difficulty].label} · Kalan can: ${game.lives}`,
             win: true,
             best: '',
           });
@@ -355,12 +431,16 @@ function handleEvents() {
         }, 700);
         break;
       }
+      case 'respawn':
+        hud.toast('Uyandın. O hâlâ evde...', 2600);
+        break;
       default: break;
     }
   }
+  // animasyon görselleri
+  mansion.updateEscapeVisuals(game.escapeDone);
 }
 
-/** Not açıkken oyun donar; E / ESC / buton ile kapanır. */
 function handleNoteInput() {
   if (!hud.noteOpen) return;
   if (input.consumePressed('KeyE') || input.consumePressed('Escape') || input.consumeButton('interact')) {
@@ -374,47 +454,46 @@ function getBest() {
   try { return JSON.parse(localStorage.getItem(BEST_KEY) || 'null'); } catch { return null; }
 }
 
-function saveBest(win = false) {
+function saveBest(win = false, esc = '') {
   const prev = getBest();
-  const entry = { time: game.summaryText(), diff: DIFFICULTY[difficulty].label, win };
   const secs = Math.floor(game.time);
+  const entry = { time: game.summaryText(), diff: DIFFICULTY[difficulty].label, win, esc, secs };
   if (win && (!prev || !prev.win || secs < (prev.secs ?? Infinity))) {
-    entry.secs = secs;
-    try { localStorage.setItem(BEST_KEY, JSON.stringify(entry)); } catch { /* depolama kapalı */ }
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(entry)); } catch { /* kapalı */ }
     updateBest();
   }
 }
 
 /* ------------------------------ başlat ------------------------------ */
 
-// Menüdeyken boş sahne değil, evin karanlık bir köşesini göster.
-camera.position.set(13.5, 1.6, 17.6);
+camera.position.set(19, 1.68, 25.5);
 camera.rotation.y = 0;
 requestAnimationFrame(loop);
 
-// Test / hata ayıklama için dışa aç
 window.dispatchEvent(new Event('karaev:ready'));
 
 window.KARA_EV = {
   get game() { return game; },
   get player() { return player; },
   get granny() { return granny; },
-  get house() { return house; },
+  get mansion() { return mansion; },
+  get house() { return mansion; },
   get scene() { return scene; },
   get renderer() { return renderer; },
   get audio() { return audio; },
   start: startGame,
   get hud() { return hud; },
   get input() { return input; },
+  get ragdoll() { return ragdoll; },
+  get weapon() { return shotgun; },
+  get jumpscare() { return jumpscare; },
   tick(dt = 0.05) {
     if (!game || menuOpen || paused) return;
     input.update();
-    if (hud.noteOpen) { handleNoteInput(); return; }
     game.update(dt, input);
     handleEvents();
     hud.update(dt, game);
   },
-  /** Testler için: verilen sahte girişle oyun mantığını ilerletir. */
   simulate(dt, fakeInput) {
     if (!game) return;
     game.update(dt, fakeInput ?? input);
@@ -426,7 +505,6 @@ window.KARA_EV = {
   disposeTextures: TX.disposeCache,
 };
 
-// Hata yakalama: kullanıcıya kırmızı ekran yerine anlaşılır mesaj.
 window.addEventListener('error', (e) => {
   const t = document.getElementById('toast');
   if (t) {

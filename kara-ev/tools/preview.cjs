@@ -399,23 +399,53 @@ function shootAt(label, x, z, tx, tz, pitch = 0, y = 1.68) {
 }
 
 console.log('• önizleme render alınıyor…');
-// yaw: 0 → +z (güney, ana kapıya doğru bakış), PI → -z (kuzey, eve doğru)
-shootAt('01 giris evin icine', 13.5, 18.4, 13.5, 12.0, 0.0);
-shootAt('02 koridor kuzeye', 13.5, 14.0, 13.5, 6.0, -0.02);
-shootAt('03 koridor guneye', 13.5, 11.0, 13.5, 19.0, 0.0);
-shootAt('04 mutfak', 6.5, 13.8, 1.0, 11.0, -0.02);
-shootAt('05 mutfak tezgah', 5.0, 12.0, 0.6, 10.0, 0.0);
-shootAt('06 oturma odasi', 19.2, 13.6, 24.0, 9.0, 0.0);
-shootAt('07 yatak odasi', 7.5, 6.5, 2.0, 2.0, 0.0);
-shootAt('08 kutuphane', 19.5, 16.0, 24.0, 19.0, 0.0);
-shootAt('09 kiler', 16.5, 4.5, 15.5, 0.8, 0.0);
-shootAt('10 calisma odasi', 20.0, 6.5, 24.0, 2.0, 0.0);
-shootAt('11 depo', 6.5, 16.5, 2.0, 19.0, 0.0);
-shootAt('12 ana kapi disaridan', 13.5, 23.5, 13.5, 19.9, 0.06);
-shootAt('13 koridordan giris bakisi', 13.5, 15.5, 13.5, 20.0, 0.0);
-// granny: koridorda, kameraya bakar
-K.granny.x = 13.5; K.granny.z = 11.5; K.granny.yaw = 0; K.granny.mesh.rotation.y = 0; // +Z ön → kameraya bakar
-K.granny.mesh.position.set(13.5, 0, 11.5);
-shootAt('14 granny', 13.5, 14.6, 13.5, 11.5, -0.02);
+// yaw: 0 → -Z (kuzey), PI → +Z (güney)
+// --- ZEMİN KAT ---
+shootAt('01 giris salonu guney', 19, 21.5, 19, 27.5, 0.0);
+shootAt('02 giris ana kapi', 19, 25.0, 19, 27.9, 0.02);
+shootAt('03 koridor kuzeye', 19, 13.0, 19, 6.5, 0.0);
+shootAt('04 merdivenler', 16.5, 12.6, 16.5, 7.0, 0.05);
+shootAt('05 mutfak', 7, 12.5, 2.5, 8.5, 0.0);
+shootAt('06 oturma odasi', 7, 17.5, 3.0, 24.0, 0.0);
+shootAt('07 silah dolabi', 11.5, 16.5, 13.2, 16.0, 0.0);
+shootAt('08 kutuphane', 30, 15.0, 30, 19.5, 0.0);
+shootAt('09 yemek odasi', 30, 22.0, 33.0, 26.0, 0.0);
+shootAt('10 kiler', 19.5, 15.0, 19.5, 18.0, 0.0);
+shootAt('11 depo', 7, 3.0, 2.0, 3.0, 0.0);
+shootAt('12 garaj araba', 30, 9.5, 30, 5.0, 0.0);
+shootAt('13 kiler not', 16.2, 17.6, 16.0, 16.0, -0.5);
+// --- 1. KAT ---
+{
+  K.player.floor = 1; K.player.y = 3.4 + 1.68;
+  shootAt('14 ust koridor', 19, 15.0, 19, 10.0, 0.0, 3.4 + 1.68);
+  shootAt('15 ebeveyn yatak odasi', 30, 8.0, 32.0, 2.5, 0.0, 3.4 + 1.68);
+  shootAt('16 banyo', 7, 25.0, 3.0, 25.0, 0.0, 3.4 + 1.68);
+  shootAt('17 cocuk odasi', 7, 9.0, 3.0, 3.0, 0.0, 3.4 + 1.68);
+  shootAt('18 calisma odasi', 28, 25.0, 33.0, 25.0, 0.0, 3.4 + 1.68);
+}
+// --- ÇATI KATI ---
+{
+  K.player.floor = 2; K.player.y = 6.8 + 1.68;
+  shootAt('19 tavan arasi', 10, 14.0, 4.0, 4.0, 0.0, 6.8 + 1.68);
+  shootAt('20 catı gecidi', 19, 16.0, 19, 6.5, 0.0, 6.8 + 1.68);
+  shootAt('21 atolye', 28, 8.0, 33.0, 3.0, 0.0, 6.8 + 1.68);
+}
+// --- GRANNY ---
+{
+  K.player.floor = 0; K.player.y = 1.68;
+  K.granny.teleport(19, 16.0, 0);
+  K.granny.yaw = 0; K.granny.mesh.rotation.y = 0;
+  shootAt('22 granny yakin', 19, 18.2, 19, 16.0, -0.05);
+  K.granny.stunned = true;
+  K.granny.mesh.visible = false;
+  K.ragdoll.start({ x: 17, y: 1.0, z: 20 }, 0, { x: 1, z: 0.3 }, 6);
+  for (let i = 0; i < 60; i++) K.ragdoll.update(0.033, K.collision.boxesFor(0), 0);
+  shootAt('23 ragdoll yerde', 17, 22.2, 17, 20.2, -0.35);
+  K.granny.stunned = false; K.granny.mesh.visible = true;
+  // pompalı görünümü
+  K.weapon.equip();
+  shootAt('24 pompalı görünümü', 19, 24.0, 19, 27.9, 0.0);
+  K.weapon.unequip();
+}
 
 console.log('\n' + shots.length + ' görüntü üretildi.');

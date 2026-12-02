@@ -1,168 +1,226 @@
 /**
- * Izgara tabanlı A* yol bulma. 0.5 m hücreler; duvar + mobilya + kapalı kapılar engel.
- * Canavar evin içinde kapıları açarak oyuncuya yürür.
+ * Çok katlı A* yol bulma.
+ *
+ * Her katın kendi ızgarası var (0.5 m). Katlar tek bir merdiven düğümünde
+ * (NAV_STAIR) birbirine bağlanır; geçiş ek maliyetlidir, böylece canavar
+ * gereksiz yere kat değiştirmez.
+ *
+ * Kapılar kapalıysa o hücre geçilmez; kapı hücresine adım atıldığında
+ * Granny kapıyı açar (yol geçerli sayılır).
  */
+
+import { HOUSE, DOORS, STAIR_TRIGGERS } from '../world/plan.js';
 
 export const CELL = 0.5;
 
 export class NavGrid {
-  constructor(collision, { x0 = 0, z0 = 0, x1 = 26, z1 = 20 } = {}) {
-    this.x0 = x0;
-    this.z0 = z0;
-    this.w = Math.round((x1 - x0) / CELL);
-    this.h = Math.round((z1 - z0) / CELL);
-    this.blocked = new Uint8Array(this.w * this.h);
-    this.doorCells = new Map(); // cellIndex -> doorId
-    this.build(collision);
+  constructor(collision, diff) {
+    this.collision = collision;
+    this.diff = diff;
+    this.cols = Math.round(HOUSE.x1 / CELL);
+    this.rows = Math.round(HOUSE.z1 / CELL);
+    this.floors = 3;
+    this.size = this.cols * this.rows;
+    this.blocked = new Uint8Array(this.size * this.floors);
+    this.doorCell = new Map();
+    this.doorCost = new Map();
+    this.build();
   }
 
-  idx(cx, cz) { return cz * this.w + cx; }
+  key(cx, cz, f) { return f * this.size + cz * this.cols + cx; }
+  cxOf(x) { return Math.floor(x / CELL); }
+  czOf(z) { return Math.floor(z / CELL); }
 
-  build(collision) {
-    const r = 0.33;
-    for (let cz = 0; cz < this.h; cz++) {
-      for (let cx = 0; cx < this.w; cx++) {
-        const x = this.x0 + (cx + 0.5) * CELL;
-        const z = this.z0 + (cz + 0.5) * CELL;
-        if (!collision.isFree(x, z, r)) this.blocked[this.idx(cx, cz)] = 1;
+  build() {
+    // kapalı kapı hücreleri maliyetli geçiş (kilitliler ayrıca bloklanır)
+    this.syncDoorsInit();
+    for (let f = 0; f < this.floors; f++) {
+      for (let cz = 0; cz < this.rows; cz++) {
+        for (let cx = 0; cx < this.cols; cx++) {
+          const x = (cx + 0.5) * CELL;
+          const z = (cz + 0.5) * CELL;
+          const k = this.key(cx, cz, f);
+          this.blocked[k] = this.collision.isFree(x, z, 0.34, f) ? 0 : 1;
+        }
       }
-    }
-    // Kapı hücrelerini işaretle (kapalıysa engel, açıksa geç)
-    for (const d of collision.doors.values()) {
-      const middle = this.worldToCell(d.x, d.z);
-      const cells = [];
-      if (d.horizontal) {
-        for (let i = -1; i <= 1; i++) cells.push({ cx: middle.cx + i, cz: middle.cz });
-      } else {
-        for (let i = -1; i <= 1; i++) cells.push({ cx: middle.cx, cz: middle.cz + i });
+      for (const d of DOORS) {
+        if (d.floor !== f) continue;
+        const cells = [];
+        if (d.axis === 'x') {
+          for (let i = -2; i <= 2; i++) cells.push([this.cxOf(d.x + i * CELL * 0.6), this.czOf(d.z)]);
+        } else {
+          for (let i = -2; i <= 2; i++) cells.push([this.cxOf(d.x), this.czOf(d.z + i * CELL * 0.6)]);
+        }
+        // kapıdan iki tarafa 1 hücre daha (geçiş koridoru)
+        if (d.axis === 'x') {
+          cells.push([this.cxOf(d.x), this.czOf(d.z - 0.6)]);
+          cells.push([this.cxOf(d.x), this.czOf(d.z + 0.6)]);
+        } else {
+          cells.push([this.cxOf(d.x - 0.6), this.czOf(d.z)]);
+          cells.push([this.cxOf(d.x + 0.6), this.czOf(d.z)]);
+        }
+        for (const [cx, cz] of cells) {
+          if (cx < 0 || cz < 0 || cx >= this.cols || cz >= this.rows) continue;
+          const k = this.key(cx, cz, f);
+          this.doorCell.set(k, d.id);
+          if (d.lock) this.blocked[k] = 1;   // kilitli kapı: geçilmez
+        }
       }
-      for (const c of cells) {
-        if (c.cx < 0 || c.cz < 0 || c.cx >= this.w || c.cz >= this.h) continue;
-        const id = this.idx(c.cx, c.cz);
-        this.doorCells.set(id, d.id);
-        if (!d.open) this.blocked[id] = 1;
-      }
-    }
-  }
-
-  syncDoors(collision) {
-    for (const [id, doorId] of this.doorCells) {
-      const d = collision.doors.get(doorId);
-      if (!d) continue;
-      // Kapı hücresi kapı açıkken serbest; ama duvar hücreleri engelli kalır.
-      this.blocked[id] = d.open ? 0 : 1;
-    }
-  }
-
-  worldToCell(x, z) {
-    return {
-      cx: Math.floor((x - this.x0) / CELL),
-      cz: Math.floor((z - this.z0) / CELL),
-    };
-  }
-
-  cellToWorld(cx, cz) {
-    return { x: this.x0 + (cx + 0.5) * CELL, z: this.z0 + (cz + 0.5) * CELL };
-  }
-
-  walkable(cx, cz) {
-    if (cx < 0 || cz < 0 || cx >= this.w || cz >= this.h) return false;
-    return this.blocked[this.idx(cx, cz)] === 0;
-  }
-
-  /** En yakın yürünebilir hücre. */
-  nearestWalkable(x, z) {
-    let { cx, cz } = this.worldToCell(x, z);
-    if (this.walkable(cx, cz)) return { cx, cz };
-    for (let r = 1; r < 12; r++) {
-      for (let dz = -r; dz <= r; dz++) {
-        for (let dx = -r; dx <= r; dx++) {
-          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-          if (this.walkable(cx + dx, cz + dz)) return { cx: cx + dx, cz: cz + dz };
+      // Merdiven tetik noktalarını yürünebilir yap
+      for (const t of STAIR_TRIGGERS) {
+        if (t.floor !== f) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dz = -1; dz <= 1; dz++) {
+            const cx = this.cxOf(t.x) + dx;
+            const cz = this.czOf(t.z) + dz;
+            if (cx < 0 || cz < 0 || cx >= this.cols || cz >= this.rows) continue;
+            this.blocked[this.key(cx, cz, f)] = 0;
+          }
         }
       }
     }
-    return null;
   }
 
-  /**
-   * A*: başlangıç/hedef hücreleri arasında yol (dünya koordinat listesi).
-   * maxNodes ile sınırlı; bulunamazsa null.
-   */
-  findPath(sx, sz, tx, tz, maxNodes = 9000) {
-    const start = this.nearestWalkable(sx, sz);
-    const goal = this.nearestWalkable(tx, tz);
-    if (!start || !goal) return null;
-    const startId = this.idx(start.cx, start.cz);
-    const goalId = this.idx(goal.cx, goal.cz);
-    if (startId === goalId) return [{ x: tx, z: tz }];
+  syncDoorsInit() {
+    for (const d of DOORS) {
+      d.__locked = !!d.lock;
+    }
+  }
 
-    const open = new BinaryHeap((a, b) => a.f - b.f);
-    const gScore = new Float32Array(this.w * this.h).fill(Infinity);
-    const came = new Int32Array(this.w * this.h).fill(-1);
-    const closed = new Uint8Array(this.w * this.h);
-    gScore[startId] = 0;
-    open.push({ id: startId, f: this.hEst(start.cx, start.cz, goal.cx, goal.cz) });
+  /** Kilitli olmayan kapalı kapılar geçilebilir sayılır; Granny kapıyı açar
+   *  ama ek maliyet öder. */
+  syncDoors(collision) {
+    for (const [k, doorId] of this.doorCell) {
+      const d = collision.doors.get(doorId);
+      if (!d) continue;
+      const def = DOORS.find((x) => x.id === doorId);
+      if (def?.lock) { this.blocked[k] = 1; continue; }
+      this.blocked[k] = 0;
+      this.doorCost.set(k, d.open ? 0 : 3.0);
+    }
+  }
 
+  walkable(cx, cz, f) {
+    if (cx < 0 || cz < 0 || cx >= this.cols || cz >= this.rows) return false;
+    return this.blocked[this.key(cx, cz, f)] === 0;
+  }
+
+  /** Merdiven düğümü hücreleri (katlar arası geçiş). */
+  stairCells(f) {
+    return STAIR_TRIGGERS.filter((t) => t.floor === f)
+      .map((t) => ({ cx: this.cxOf(t.x), cz: this.czOf(t.z), to: t.to }));
+  }
+
+  neighbors(cx, cz, f, out) {
+    out.length = 0;
     const dirs = [
       [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
       [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2],
     ];
+    for (const [dx, dz, cost] of dirs) {
+      const nx = cx + dx;
+      const nz = cz + dz;
+      if (!this.walkable(nx, nz, f)) continue;
+      if (dx && dz) {
+        if (!this.walkable(cx + dx, cz, f) || !this.walkable(cx, cz + dz, f)) continue;
+      }
+      const extra = this.doorCost.get(this.key(nx, nz, f)) ?? 0;
+      out.push({ cx: nx, cz: nz, f, cost: cost + extra });
+    }
+    // merdiven bağlantısı
+    for (const sc of this.stairCells(f)) {
+      if (Math.abs(cx - sc.cx) > 1 || Math.abs(cz - sc.cz) > 1) continue;
+      if (!this.walkable(cx, cz, sc.to.floor)) continue;
+      out.push({ cx, cz, f: sc.to.floor, cost: 4.5 });
+    }
+  }
 
-    let expanded = 0;
-    while (open.length && expanded < maxNodes) {
-      const cur = open.pop();
-      if (closed[cur.id]) continue;
-      closed[cur.id] = 1;
-      expanded++;
-      if (cur.id === goalId) return this._reconstruct(came, cur.id, tx, tz);
-      const cx = cur.id % this.w;
-      const cz = Math.floor(cur.id / this.w);
-      for (const [dx, dz, cost] of dirs) {
-        const nx = cx + dx;
-        const nz = cz + dz;
-        if (!this.walkable(nx, nz)) continue;
-        // köşe kesme yasak
-        if (dx !== 0 && dz !== 0 && (!this.walkable(cx + dx, cz) || !this.walkable(cx, cz + dz))) continue;
-        const nid = this.idx(nx, nz);
-        if (closed[nid]) continue;
-        const ng = gScore[cur.id] + cost;
-        if (ng < gScore[nid]) {
-          gScore[nid] = ng;
-          came[nid] = cur.id;
-          open.push({ id: nid, f: ng + this.hEst(nx, nz, goal.cx, goal.cz) });
+  nearestWalkable(x, z, f) {
+    let cx = this.cxOf(x);
+    let cz = this.czOf(z);
+    if (this.walkable(cx, cz, f)) return { cx, cz };
+    for (let r = 1; r < 16; r++) {
+      for (let dz = -r; dz <= r; dz++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+          if (this.walkable(cx + dx, cz + dz, f)) return { cx: cx + dx, cz: cz + dz };
         }
       }
     }
     return null;
   }
 
-  hEst(ax, az, bx, bz) {
-    const dx = Math.abs(ax - bx);
-    const dz = Math.abs(az - bz);
-    return (dx + dz) + (Math.SQRT2 - 2) * Math.min(dx, dz);
+  findPath(sx, sz, sFloor, tx, tz, tFloor, maxNodes = 30000) {
+    const start = this.nearestWalkable(sx, sz, sFloor);
+    const goal = this.nearestWalkable(tx, tz, tFloor);
+    if (!start || !goal) return null;
+    const sKey = this.key(start.cx, start.cz, sFloor);
+    const gKey = this.key(goal.cx, goal.cz, tFloor);
+    if (sKey === gKey) return [{ x: tx, z: tz, floor: tFloor }];
+
+    const total = this.size * this.floors;
+    const gScore = new Float32Array(total).fill(Infinity);
+    const came = new Int32Array(total).fill(-1);
+    const closed = new Uint8Array(total);
+    const open = new BinaryHeap((a, b) => a.f - b.f);
+    gScore[sKey] = 0;
+    open.push({ key: sKey, f: this.fcost(start.cx, start.cz, sFloor, goal.cx, goal.cz, tFloor) });
+
+    const nb = [];
+    let expanded = 0;
+    while (open.length && expanded < maxNodes) {
+      const cur = open.pop();
+      if (closed[cur.key]) continue;
+      closed[cur.key] = 1;
+      expanded++;
+      if (cur.key === gKey) return this._reconstruct(came, cur.key, tx, tz, tFloor);
+
+      const f = Math.floor(cur.key / this.size);
+      const rem = cur.key - f * this.size;
+      const cz = Math.floor(rem / this.cols);
+      const cx = rem - cz * this.cols;
+
+      this.neighbors(cx, cz, f, nb);
+      for (const n of nb) {
+        const nk = this.key(n.cx, n.cz, n.f);
+        if (closed[nk]) continue;
+        const ng = gScore[cur.key] + n.cost;
+        if (ng < gScore[nk]) {
+          gScore[nk] = ng;
+          came[nk] = cur.key;
+          open.push({ key: nk, f: ng + this.fcost(n.cx, n.cz, n.f, goal.cx, goal.cz, tFloor) });
+        }
+      }
+    }
+    return null;
   }
 
-  _reconstruct(came, id, tx, tz) {
+  fcost(ax, az, af, bx, bz, bf) {
+    const dx = Math.abs(ax - bx);
+    const dz = Math.abs(az - bz);
+    const planar = (dx + dz) + (Math.SQRT2 - 2) * Math.min(dx, dz);
+    return planar + Math.abs(af - bf) * 12;
+  }
+
+  _reconstruct(came, key, tx, tz, tFloor) {
     const path = [];
-    let cur = id;
+    let cur = key;
     while (cur !== -1) {
-      const cx = cur % this.w;
-      const cz = Math.floor(cur / this.w);
-      path.push(this.cellToWorld(cx, cz));
+      const f = Math.floor(cur / this.size);
+      const rem = cur - f * this.size;
+      const cz = Math.floor(rem / this.cols);
+      const cx = rem - cz * this.cols;
+      path.push({ x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL, floor: f });
       cur = came[cur];
     }
     path.reverse();
-    if (path.length) path[path.length - 1] = { x: tx, z: tz };
+    if (path.length) path[path.length - 1] = { x: tx, z: tz, floor: tFloor };
     return path;
   }
 }
 
 class BinaryHeap {
-  constructor(cmp) {
-    this.items = [];
-    this.cmp = cmp;
-  }
+  constructor(cmp) { this.items = []; this.cmp = cmp; }
   get length() { return this.items.length; }
   push(v) {
     const a = this.items;

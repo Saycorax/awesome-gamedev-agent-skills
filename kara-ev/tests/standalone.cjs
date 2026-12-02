@@ -43,6 +43,7 @@ for(const file of ['dev.html','KARA-EV.html']){
   const {window,K}=r;
   T(()=>!!K,'KARA_EV hazır');
   T(()=>K.scene.children.length>100,'sahne kuruldu ('+K.scene.children.length+' nesne)');
+  T(()=>!!window.document.getElementById('pinOverlay'),'PIN paneli DOM var');
   const play=window.document.getElementById('playBtn');
   play.dispatchEvent(new window.MouseEvent('click',{bubbles:true}));
   T(()=>K.game&&K.game.phase==='playing','OYNA → oyun başladı');
@@ -51,7 +52,9 @@ for(const file of ['dev.html','KARA-EV.html']){
   for(let i=0;i<40;i++){K.tick(0.05);}
   T(()=>K.game.phase==='playing','oyun döngüsü sağlam');
   T(()=>!!K.granny&&!!K.granny.mesh,'canavar sahnede');
-  T(()=>K.house.doors.length>=10,'kapılar hazır');
+  T(()=>K.mansion.doors.length>=18,'kapılar hazır');
+  T(()=>K.game.escapes.length===5,'5 kaçış yolu yüklü');
+  T(()=>!!K.ragdoll&&!!K.weapon,'ragdoll + pompalı hazır');
 }
 console.log(`\n${pass}/${total} kontrol geçti`);
 process.exit(pass===total?0:1);

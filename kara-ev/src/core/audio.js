@@ -155,6 +155,22 @@ export class AudioFx {
     this.noise({ dur: 0.08, gain: 0.06 * volume, type: 'lowpass', freq: 300 });
   }
 
+  /** Pompalı: patlama + pompalama. */
+  shotgun() {
+    this.noise({ dur: 0.22, gain: 0.62, type: 'lowpass', freq: 2200, sweepTo: 260, q: 0.8 });
+    this.tone({ freq: 120, to: 38, dur: 0.34, gain: 0.34, type: 'square' });
+    this.tone({ freq: 2100, to: 700, dur: 0.12, gain: 0.1, type: 'sawtooth' });
+    // pompalama (gecikmeli)
+    this.noise({ dur: 0.07, gain: 0.16, type: 'bandpass', freq: 1800, q: 4, delay: 0.34 });
+    this.noise({ dur: 0.07, gain: 0.13, type: 'bandpass', freq: 1200, q: 4, delay: 0.5 });
+  }
+
+  /** Ragdoll gövde yere çarpma. */
+  bodyThud() {
+    this.noise({ dur: 0.24, gain: 0.28, type: 'lowpass', freq: 240, q: 1 });
+    this.tone({ freq: 62, to: 34, dur: 0.3, gain: 0.2 });
+  }
+
   grannyScream() {
     this.tone({ freq: 320, to: 180, dur: 1.1, type: 'sawtooth', gain: 0.11 });
     this.tone({ freq: 470, to: 240, dur: 1.0, type: 'square', gain: 0.04 });

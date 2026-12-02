@@ -1,7 +1,10 @@
-/** Birinci şahıs oyuncu: hareket, eğilme, koşma, nefes, el feneri, envanter. */
+/**
+ * Birinci şahıs oyuncu: 3 kat, merdiven, eğilme, koşma, nefes,
+ * el feneri, envanter.
+ */
 
 import { clamp, damp } from '../core/mathx.js';
-import { roomAt } from '../world/blueprint.js';
+import { FLOOR_H, FLOORS, roomAt } from '../world/plan.js';
 
 export const PLAYER = {
   radius: 0.32,
@@ -19,7 +22,11 @@ export class Player {
     this.collision = collision;
     this.x = spawn.x;
     this.z = spawn.z;
-    this.y = PLAYER.eyeHeight;
+    this.floor = spawn.floor ?? 0;
+    this.baseY = FLOORS[this.floor]?.y ?? 0;
+    this.y = this.baseY + PLAYER.eyeHeight;
+    this.surfaceY = this.baseY;
+    this.onStairs = false;
     this.yaw = spawn.yaw ?? 0;
     this.pitch = 0;
     this.vx = 0;
@@ -30,20 +37,20 @@ export class Player {
     this.exhausted = false;
     this.bob = 0;
     this.stepAccum = 0;
-    this.noise = 0;           // canavarın duyacağı gürültü 0..1.6
+    this.noise = 0;
     this.noiseTimer = 0;
-    this.hidden = null;       // saklanma noktası
-    this.lives = 2;
+    this.hidden = null;
+    this.lives = 1;
     this.alive = true;
     this.caught = false;
     this.caughtTimer = 0;
-    this.inventory = {};      // itemId -> adet
+    this.inventory = {};
     this.flashlight = false;
-    this.battery = 0;         // saniye
+    this.battery = 0;
     this.moving = false;
     this.zone = '';
-    this.fear = 0;            // 0..1, canavar yakınken artar
-    this.lastSafe = { x: spawn.x, z: spawn.z };
+    this.fear = 0;
+    this.lastSafe = { x: spawn.x, z: spawn.z, floor: spawn.floor ?? 0 };
   }
 
   get eyeY() {
@@ -69,8 +76,9 @@ export class Player {
     return Object.values(this.inventory).reduce((a, b) => a + b, 0);
   }
 
-  update(dt, input, audio) {
+  update(dt, input, audio, collision) {
     if (!this.alive) return;
+    const col = collision || this.collision;
     if (this.hidden) {
       this.moving = false;
       this.noise = Math.max(0, this.noise - dt * 2);
@@ -82,7 +90,6 @@ export class Player {
     const moving = Math.hypot(mv.x, mv.z) > 0.05;
     this.moving = moving;
 
-    // Koşma: sadece ayaktayken, stamina varken ve ileri giderken hissi
     const wantSprint = input.sprintHeld() && !this.crouching && moving && !this.exhausted;
     this.sprinting = wantSprint && this.stamina > 0;
 
@@ -103,14 +110,36 @@ export class Player {
     this.vx = damp(this.vx, targetVx, k, dt);
     this.vz = damp(this.vz, targetVz, k, dt);
 
-    const res = this.collision.moveCircle(this.x, this.z, this.vx * dt, this.vz * dt, PLAYER.radius);
-    // Gerçekten yer değiştirildi mi? (duvara sıkışmayı önle)
+    const res = col.moveCircle(this.x, this.z, this.vx * dt, this.vz * dt, PLAYER.radius, this.floor);
     if (Math.hypot(res.x - this.x, res.z - this.z) < 0.0005 && moving) {
       this.vx *= 0.3;
       this.vz *= 0.3;
     }
-    this.x = clamp(res.x, -1, 27);
-    this.z = clamp(res.z, -1, 21);
+    this.x = clamp(res.x, 0.4, 35.6);
+    this.z = clamp(res.z, 0.4, 27.6);
+
+    // --- Merdiven / kat takibi ---
+    const sh = col.surfaceHeight?.(this.x, this.z, this.floor);
+    if (sh != null) {
+      this.surfaceY = sh;
+      this.onStairs = true;
+      // merdivenin tepesine ulaşınca katı değiştir
+      const near = Math.round(sh / FLOOR_H);
+      if (Math.abs(sh - FLOORS[this.floor].y) > FLOOR_H * 0.55 && near !== this.floor) {
+        const target = clamp(near, 0, 2);
+        if (col.isFree(this.x, this.z, PLAYER.radius, target)) this.floor = target;
+      } else if (Math.abs(sh - FLOORS[this.floor].y) > FLOOR_H * 0.55) {
+        // kat değişimi kilitliyse (duvar) geri dön
+        this.floor = clamp(Math.round(sh / FLOOR_H), 0, 2);
+      }
+    } else {
+      this.onStairs = false;
+      this.surfaceY = FLOORS[this.floor].y;
+    }
+    // hedef katın zemini (merdiven dışı)
+    const baseY = this.onStairs ? this.surfaceY : FLOORS[this.floor].y;
+    this.y = damp(this.y, baseY + this.eyeY, 10, dt);
+    this.baseY = baseY;
 
     // Adım sesi + baş sallanması
     const spd = Math.hypot(this.vx, this.vz);
@@ -121,7 +150,6 @@ export class Player {
       if (this.stepAccum > stepLen) {
         this.stepAccum = 0;
         if (audio) audio.step(this._onWood());
-        // Gürültü: koşma çok, eğilme çok az
         const n = this.sprinting ? 1.5 : this.crouching ? 0.12 : 0.6;
         this.noise = Math.max(this.noise, n);
         this.noiseTimer = 0.35;
@@ -132,23 +160,22 @@ export class Player {
     this.noiseTimer -= dt;
     if (this.noiseTimer <= 0) this.noise = Math.max(0, this.noise - dt * 2.5);
 
-    // El feneri: pil tüketimi
     if (this.flashlight && this.battery > 0) {
       this.battery = Math.max(0, this.battery - dt);
       if (this.battery === 0) this.flashlight = false;
     }
 
-    const room = roomAt(this.x, this.z);
-    this.zone = room?.name ?? 'Dışarısı';
-    if (!this.collision.lineBlocked(this.x, this.z, this.x, this.z)) {
-      // düz konum kaydı yeterli; son güvenli nokta
-      if (spd < 0.1 && !this.crouching) this.lastSafe = { x: this.x, z: this.z };
+    const room = roomAt(FLOORS[this.floor], this.x, this.z);
+    this.zone = room ? room.name : (this.floor > 0 ? FLOORS[this.floor].name : 'Dışarısı');
+    if (spd < 0.1 && !this.crouching) {
+      this.lastSafe = { x: this.x, z: this.z, floor: this.floor };
     }
   }
 
   _onWood() {
-    const room = roomAt(this.x, this.z);
-    return room ? (room.floor === 'wood' || room.floor === 'carpet') : false;
+    const room = roomAt(FLOORS[this.floor], this.x, this.z);
+    if (!room) return false;
+    return !['kitchen', 'bathroom', 'storage', 'garage', 'attic', 'lab'].includes(room.type);
   }
 
   eyePosition() {
@@ -156,7 +183,7 @@ export class Player {
     const bobX = Math.cos(this.bob * 0.5) * 0.02;
     return {
       x: this.x + bobX * Math.cos(this.yaw),
-      y: this.eyeY + bobY,
+      y: this.y + bobY,
       z: this.z + bobX * -Math.sin(this.yaw),
     };
   }
@@ -172,9 +199,9 @@ export class Player {
     const spot = this.hidden;
     this.hidden = null;
     if (spot) {
-      // saklanma yerinin önüne çık
       this.x = spot.x + Math.sin((spot.rot * Math.PI) / 180) * 0.1;
       this.z = spot.z + 0.9;
+      this.floor = spot.floor ?? this.floor;
     }
     return spot;
   }

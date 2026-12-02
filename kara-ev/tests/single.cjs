@@ -89,6 +89,9 @@ T(() => {
 
 }, '60 kare simülasyon');
 T(() => window.document.getElementById('hud').classList.contains('hidden') === false, 'HUD görünür');
+T(() => K.game.escapes.length === 5, '5 kaçış yolu');
+T(() => K.mansion.doors.length >= 18, '3 katlı ev kapıları');
+T(() => !!K.weapon && !!K.ragdoll, 'pompalı + ragdoll');
 T(() => window.document.getElementById('menu').classList.contains('hidden') === true, 'menü kapandı');
 T(() => errs.length === 0, 'hata yok');
 

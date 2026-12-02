@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0a0a0c" />
-<title>KARA EV — 4 Kişilik Korku</title>
+<title>KARA EV — Korku Kaçış Oyunu</title>
 <link rel="stylesheet" href="./src/ui/style.css" />
 </head>
 <body>
@@ -16,13 +16,15 @@
       <div id="vignette"></div>
       <div id="fear"></div>
       <div id="flash"></div>
+      <div id="cinebar" class="hidden"><div class="bar top"></div><div class="bar bottom"></div></div>
 
       <header id="topBar">
         <div id="topLeft">
           <div id="roomName">Giriş Salonu</div>
           <div id="objective">
             <span id="objectiveArrow">▲</span>
-            <span id="objectiveText">Anahtarları bul</span>
+            <span id="objectiveText">Yolunu bul</span>
+            <span id="objectiveSub"></span>
           </div>
         </div>
         <div id="topRight">
@@ -31,11 +33,17 @@
         </div>
       </header>
 
-      <div id="lockIcons"></div>
+      <aside id="sidePanel">
+        <div class="panelTitle">KAÇIŞ YOLLARI <span>5</span></div>
+        <div id="escapeList"></div>
+        <div class="panelTitle small">KODLAR</div>
+        <div id="codeList"></div>
+      </aside>
 
       <div id="crosshair"></div>
       <div id="prompt" class="hidden"></div>
       <div id="toast"></div>
+      <div id="ammo" class="hidden"></div>
 
       <div id="staminaWrap" class="hidden"><div id="staminaFill"></div></div>
 
@@ -53,6 +61,9 @@
       <div id="touchControls" class="hidden">
         <div id="joyZone"><div id="joyKnob"></div></div>
         <button id="btnInteract" class="touchBtn big">E</button>
+        <button id="btnFire" class="touchBtn fire">🔥</button>
+        <button id="btnReload" class="touchBtn small reload">R</button>
+        <button id="btnWeapon" class="touchBtn small weapon">🔫</button>
         <button id="btnLight" class="touchBtn small light">🔦</button>
         <button id="btnCrouch" class="touchBtn small crouch">▼</button>
         <button id="btnSprint" class="touchBtn small sprint">⚡</button>
@@ -70,8 +81,24 @@
     <div id="noteOverlay" class="hidden">
       <div class="noteCard">
         <div class="notePin"></div>
+        <h3 id="noteTitle">Not</h3>
         <p id="noteText"></p>
         <button id="noteClose">KAPAT (E)</button>
+      </div>
+    </div>
+
+    <!-- ============ PIN PANELİ ============ -->
+    <div id="pinOverlay" class="hidden">
+      <div class="pinCard">
+        <div class="pinTitle" id="pinLabel">ANA KAPI ŞİFRESİ</div>
+        <div id="pinDots"></div>
+        <div id="pinKeys">
+          <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+          <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+          <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+          <button data-k="clear">C</button><button data-k="0">0</button><button data-k="back">⌫</button>
+        </div>
+        <button id="pinClose">VAZGEÇ</button>
       </div>
     </div>
 
@@ -80,12 +107,13 @@
       <div class="menuInner">
         <div class="logo">
           <h1>KARA<span>EV</span></h1>
-          <div class="tagline">EVİN SAHİBİ UYANDI</div>
+          <div class="tagline">5 ÇIKIŞ · 0 MERHAMET</div>
         </div>
 
         <p class="lore">
-          Üç kilit, üç anahtar. Evin sahibi koridorda geziyor.
-          Duyarsa gelir. Görürse koşar.
+          Üç katlı kara evde beş çıkış var — hiçbiri kolay değil.<br>
+          Zincirleri kes, planks sök, şifreyi bul, aracı çalıştır...<br>
+          Ve evin sopalı sahibi duyarsa, <b>koş</b>.
         </p>
 
         <div class="difficulty">
@@ -103,24 +131,22 @@
         <div class="controls">
           <div class="ctrlCol">
             <div class="ctrlTitle">BİLGİSAYAR</div>
-            <div><b>WASD</b> yürü</div>
-            <div><b>Fare</b> bak</div>
-            <div><b>SHIFT</b> koş</div>
-            <div><b>CTRL / C</b> eğil</div>
-            <div><b>E</b> etkileşim</div>
-            <div><b>F</b> el feneri</div>
-            <div><b>ESC</b> duraklat</div>
+            <div><b>WASD</b> yürü · <b>Fare</b> bak</div>
+            <div><b>SHIFT</b> koş · <b>CTRL</b> eğil</div>
+            <div><b>E</b> etkileşim · <b>F</b> fener</div>
+            <div><b>SOL TIK</b> ateş · <b>R</b> şarjör</div>
+            <div><b>1</b> tüfek çıkar · <b>ESC</b> duraklat</div>
           </div>
           <div class="ctrlCol">
             <div class="ctrlTitle">TELEFON</div>
-            <div>Sol altta <b>joystick</b></div>
+            <div>Sol alt <b>joystick</b></div>
             <div>Sağ yarıda <b>sürükle</b>: bak</div>
-            <div><b>E</b> etkileşim</div>
+            <div><b>E</b> etkileşim · <b>🔥</b> ateş</div>
+            <div><b>🔫</b> tüfek · <b>R</b> şarjör</div>
             <div><b>⚡</b> koş · <b>▼</b> eğil</div>
-            <div><b>🔦</b> el feneri</div>
           </div>
         </div>
-        <div class="footnote">Aşama 1 · Tek oyunculu · Ses açık oyna 🎧</div>
+        <div class="footnote">Aşama 2 · 3 kat · 5 kaçış · Pompalı · Tek oyunculu 🎧</div>
       </div>
     </div>
 

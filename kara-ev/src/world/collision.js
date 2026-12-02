@@ -1,17 +1,28 @@
-/** 2B çarpışma dünyası: statik duvar/mobilya kutuları + kilitli kapılar. */
+/**
+ * Çarpışma dünyası — kat destekli.
+ *
+ * Her kutu `floor` alanı taşır: -1 = tüm katlar (dış duvar), aksi hâlde kat no.
+ * Kat geçişleri merdiven tetikleyicileriyle yapılır (plan.STAIR_TRIGGERS).
+ */
 
+import { FLOORS } from './plan.js';
 import { resolveCircleBox, segmentHitsBox } from '../core/mathx.js';
-import { wallColliders, furnitureColliders } from './blueprint.js';
 
 export class CollisionWorld {
   constructor() {
-    this.statics = [...wallColliders(), ...furnitureColliders()];
-    /** Kilitli/ kapalı kapılar {id, x0,x1,z0,z1, open:boolean} */
-    this.doors = new Map();
+    this.boxes = [];            // {floor, x0,x1,z0,z1}
+    this.doors = new Map();     // id -> {floor, x0..z1, open}
   }
 
-  registerDoor(id, box) {
-    this.doors.set(id, { id, ...box, open: false });
+  addBox(b) {
+    this.boxes.push({
+      floor: b.floor ?? -1,
+      x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1,
+    });
+  }
+
+  registerDoor(id, b) {
+    this.doors.set(id, { id, floor: b.floor ?? 0, x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, open: false });
   }
 
   setDoorOpen(id, open) {
@@ -19,24 +30,8 @@ export class CollisionWorld {
     if (d) d.open = open;
   }
 
-  /** Oyuncu/canavar için hareket çözümü. */
-  moveCircle(x, z, dx, dz, radius) {
-    let nx = x + dx;
-    let nz = z + dz;
-    const boxes = this.statics;
-    // Eksen ayrı ayrı denenir; daha doğal "duvar boyunca kayma" verir.
-    let res = this._resolve(nx, z, radius, boxes);
-    nx = res.x;
-    let res2 = this._resolve(nx, nz, radius, boxes);
-    nx = res2.x;
-    nz = res2.z;
-    // Kapalı kapılar.
-    for (const d of this.doors.values()) {
-      if (d.open) continue;
-      const r = this._resolve(nx, nz, radius, [d]);
-      if (r) { nx = r.x; nz = r.z; }
-    }
-    return { x: nx, z: nz };
+  boxesFor(floor) {
+    return this.boxes.filter((b) => b.floor === -1 || b.floor === floor);
   }
 
   _resolve(x, z, radius, boxes) {
@@ -51,38 +46,48 @@ export class CollisionWorld {
     return { x, z };
   }
 
-  /** Görüş hattı: iki nokta arasında duvar/kapalı kapı var mı? */
-  lineBlocked(ax, az, bx, bz, includeDoors = true) {
-    for (const b of this.statics) {
+  moveCircle(x, z, dx, dz, radius, floor = 0) {
+    let nx = x + dx;
+    let nz = z + dz;
+    const boxes = this.boxesFor(floor);
+    const a = this._resolve(nx, z, radius, boxes);
+    nx = a.x;
+    const b = this._resolve(nx, nz, radius, boxes);
+    nx = b.x;
+    nz = b.z;
+    const closed = [];
+    for (const d of this.doors.values()) {
+      if (d.open || d.floor !== floor) continue;
+      closed.push(d);
+    }
+    const c = this._resolve(nx, nz, radius, closed);
+    return { x: c.x, z: c.z };
+  }
+
+  lineBlocked(ax, az, bx, bz, floor = 0, includeDoors = true) {
+    for (const b of this.boxesFor(floor)) {
       if (segmentHitsBox(ax, az, bx, bz, b)) return true;
     }
     if (includeDoors) {
       for (const d of this.doors.values()) {
-        if (d.open) continue;
+        if (d.open || d.floor !== floor) continue;
         if (segmentHitsBox(ax, az, bx, bz, d)) return true;
       }
     }
     return false;
   }
 
-  /** Canavarın yürüyebilmesi için: daire konumu geçerli mi? */
-  isFree(x, z, radius = 0.4) {
-    for (const b of this.statics) {
+  isFree(x, z, radius = 0.35, floor = 0) {
+    for (const b of this.boxesFor(floor)) {
       const cx = Math.max(b.x0, Math.min(x, b.x1));
       const cz = Math.max(b.z0, Math.min(z, b.z1));
       if ((x - cx) ** 2 + (z - cz) ** 2 < radius * radius) return false;
     }
     return true;
   }
+}
 
-  /** Duvar kalınlığı + oyuncu yarıçapı için yakın mı? (etkileşim mesafesi) */
-  distanceToWalls(x, z) {
-    let best = Infinity;
-    for (const b of this.statics) {
-      const cx = Math.max(b.x0, Math.min(x, b.x1));
-      const cz = Math.max(b.z0, Math.min(z, b.z1));
-      best = Math.min(best, Math.hypot(x - cx, z - cz));
-    }
-    return best;
-  }
+/** Katın zemin yüksekliği. */
+export function playerHeightAt(collision, x, z, floor) {
+  return { y: FLOORS[floor].y, floor };
 }

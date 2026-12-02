@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* KARA EV — tam oyun koşusu (bot).
- * Bot, dünyayı bilerek üç anahtarı toplar, kilitleri açar ve evden kaçar.
- * Aynı zamanda canavardan saklanma ve yakalanma senaryoları sınanır.
+ * Bot gerçekten oynar: notları okur, eşyaları toplar, 5 kaçıştan birini
+ * adım adım açar ve evden kaçar. Ayrıca ikinci bir rota (araba) doğrulanır.
  */
 const fs = require('fs');
 const path = require('path');
@@ -41,10 +41,6 @@ window.eval(fs.readFileSync(bundle, 'utf8'));
 const K = window.KARA_EV;
 
 /* ---------------- bot ---------------- */
-const KEY_ISLAND = {
-  key_red: 'mutfak', key_blue: 'çalışma odası', key_gold: 'kiler',
-};
-
 function makeInput() {
   return {
     keys: new Set(), pressed: new Set(),
@@ -58,55 +54,75 @@ function makeInput() {
     endFrame() { this.pressed.clear(); },
   };
 }
-
 const bot = makeInput();
 
-/** Doğrudan hedefe yürü (kapılar zaten gerekince açılır — bot kapıları kendi açar). */
-function walkTo(tx, tz, maxSeconds = 30, sprint = false) {
+/** Merdivenlerden istenen kata git. */
+function goFloor(target) {
+  let guard = 0;
+  while (K.player.floor !== target && guard++ < 12) {
+    const cur = K.player.floor;
+    const next = cur < target ? cur + 1 : cur - 1;
+    const trig = K.mansion.interactables.find((i) => i.type === 'stairs'
+      && i.ref.floor === cur && i.ref.to.floor === next);
+    if (!trig) return false;
+    walkTo(trig.x + 0.5, trig.z + 0.6, 40);
+    K.game.interact(trig);
+  }
+  return K.player.floor === target;
+}
+
+/** Doğrudan hedefe yürü; yol üstündeki kilitli olmayan kapıları açar. */
+function walkTo(tx, tz, maxSeconds = 40) {
   const g = K.game;
   const p = K.player;
   let t = 0;
-  while (Math.hypot(p.x - tx, p.z - tz) > 0.55 && t < maxSeconds) {
+  while (Math.hypot(p.x - tx, p.z - tz) > 0.6 && t < maxSeconds) {
     const dx = tx - p.x;
     const dz = tz - p.z;
-    const len = Math.hypot(dx, dz);
-    const nx = dx / len;
-    const nz = dz / len;
-    // Kamerayı hedefe çevir: yaw=0 → -Z ileri
-    p.yaw = Math.atan2(-nx, -nz);
-    // ileri (moveY=-1) = kamera yönü
+    const len = Math.hypot(dx, dz) || 1;
+    p.yaw = Math.atan2(-(dx / len), -(dz / len));
     bot.moveX = 0;
     bot.moveY = -1;
-    bot._sprint = sprint;
-    // Kapı açma: yakın kapalı kapı varsa ve yolumuzun üstündeyse aç
-    for (const d of K.house.doors) {
-      if (d.open || d.locked) continue;
-      if (Math.hypot(d.x - p.x, d.z - p.z) < 1.5) {
-        const it = K.house.interactables.find((i) => i.type === 'door' && i.ref === d);
-        if (it) K.game.interact(it);
-      }
+    for (const d of K.mansion.doors) {
+      if (d.open || d.locked || d.floor !== p.floor) continue;
+      if (Math.hypot(d.x - p.x, d.z - p.z) < 1.6) K.mansion.setDoorOpen(d, true);
     }
     K.simulate(0.05, bot);
     t += 0.05;
     if (g.phase === 'caught' || g.phase === 'dead' || g.phase === 'escaped') break;
   }
   bot.moveX = 0; bot.moveY = 0;
-  return { ok: t < maxSeconds, time: t };
+  return t < maxSeconds;
 }
 
-function grab(itemId) {
-  const it = K.house.interactables.find((i) => i.type === 'item' && i.itemId === itemId);
+/** Eşyaya/nota git ve al. */
+function grab(id, kind = 'item') {
+  const prop = kind === 'note' ? 'noteId' : 'itemId';
+  const it = K.mansion.interactables.find((i) => i.type === kind && i[prop] === id);
   if (!it) return false;
-  walkTo(it.x + 0.75, it.z + 0.75, 40);
+  if (K.player.floor !== it.floor) goFloor(it.floor);
+  walkTo(it.x + 0.7, it.z + 0.7, 60);
   if (K.game.phase === 'hidden') K.game.leaveHide();
   K.player.yaw = Math.atan2(-(it.x - K.player.x), -(it.z - K.player.z));
   let target = K.game.findInteractable();
-  // yanlışlıkla saklanma/başka nesne seçildiyse doğrudan eşyayı al
-  if (!target || target.type !== 'item' || target.itemId !== itemId) {
-    target = K.house.interactables.find((i) => i.type === 'item' && i.itemId === itemId);
+  if (!target || target.type !== kind) {
+    target = K.mansion.interactables.find((i) => i.type === kind && i[prop] === id);
   }
   if (target) K.game.interact(target);
-  return K.player.has(itemId) || itemId.startsWith('note');
+  if (kind === 'item') return K.player.has(id);
+  return K.game.readNotes.has(id);
+}
+
+/** Kaçış istasyonunu kullan (gerekli eşya envanterde olmalı). */
+function useStation(escapeId, stepId) {
+  const st = K.mansion.interactables.find((i) => i.type === 'escape'
+    && i.ref.escape === escapeId && i.ref.step === stepId);
+  if (!st) return false;
+  if (K.player.floor !== st.floor) goFloor(st.floor);
+  walkTo(st.x + 0.6, st.z + 0.6, 50);
+  K.player.yaw = Math.atan2(-(st.x - K.player.x), -(st.z - K.player.z));
+  K.game.interact(st);
+  return K.game.escapeDone.has(`${escapeId}:${stepId}`);
 }
 
 function run(fn, label) {
@@ -116,7 +132,7 @@ function run(fn, label) {
 
 console.log('• KARA EV bot koşusu\n');
 K.start('kolay');
-// Canavarı test süresince uyut (rotayı doğrula, yakalanma ayrı test)
+// Canavarı test süresince dondur (rotayı doğrula; yakalanma ayrı testte)
 K.granny.update = () => {};
 
 let pass = 0;
@@ -125,35 +141,90 @@ const T = (fn, label) => { total++; if (run(fn, label)) pass++; };
 
 T(() => K.game.phase === 'playing', 'oyun başladı');
 T(() => grab('flashlight'), 'el feneri alındı');
-T(() => K.player.has('flashlight'), 'fener envanterde');
+T(() => grab('bolt_cutter'), 'demir makası alındı (garaj)');
+T(() => grab('crowbar'), 'levye alındı (depo)');
 
-// Kırmızı anahtar: mutfak (kiler)
-T(() => grab('key_red'), 'kırmızı anahtar alındı');
-T(() => grab('key_blue'), 'mavi anahtar alındı');
-T(() => grab('rusty_key'), 'paslı anahtar alındı');
-// Kiler kilitli: paslı anahtarla açıp sarı anahtarı al
+// --- ROTA 1: ANA KAPI ---
+console.log('\n  ▸ rota: ANA KAPI');
+T(() => grab('note_pin1', 'note'), 'yırtık not okundu (zemin)');
+T(() => goFloor(1), '1. kata çıkıldı');
+T(() => grab('note_pin2', 'note'), 'kanlı not okundu (1. kat)');
+T(() => goFloor(2), 'çatı katına çıkıldı');
+T(() => grab('note_pin3', 'note'), 'yanmış not okundu (çatı katı)');
+T(() => K.game.knownCodes.get('door') === '739146', 'ana kapı şifresi öğrenildi');
+T(() => goFloor(0), 'zemine inildi');
+
+T(() => useStation('door', 'chain'), 'zincir kesildi');
+T(() => useStation('door', 'planks'), 'tahtalar söküldü');
 T(() => {
-  const pantryDoor = K.house.doors.find((d) => d.id === 'door_pantry');
-  if (K.game.phase === 'hidden') K.game.leaveHide();
-  K.player.x = pantryDoor.x; K.player.z = pantryDoor.z - 1.3;
-  K.player.yaw = Math.PI; // kapı +z yönünde
-  const it = K.house.interactables.find((i) => i.type === 'door' && i.ref === pantryDoor);
-  K.game.interact(it);
-  return !pantryDoor.locked && pantryDoor.open;
-}, 'kiler paslı anahtarla açıldı');
-T(() => grab('key_gold'), 'sarı anahtar alındı');
+  const st = K.mansion.interactables.find((i) => i.ref?.escape === 'door' && i.ref?.step === 'pin');
+  walkTo(st.x + 0.6, st.z + 0.6, 40);
+  K.player.yaw = Math.atan2(-(st.x - K.player.x), -(st.z - K.player.z));
+  K.game.interact(st);
+  if (!K.game.pinTarget) return false;
+  for (const d of '739146') K.game.pinPress(d);
+  return K.game.escapeDone.has('door:pin');
+}, 'şifre girildi');
+T(() => K.game.phase === 'escaped' && K.game.wonBy?.id === 'door', 'ANA KAPIDAN KAÇTI');
 
-T(() => ['key_red', 'key_blue', 'key_gold'].every((k) => K.player.has(k)), 'üç anahtar tamam');
-
-// ana kapı
+// --- ROTA 2: ARABA (garaj) ---
+console.log('\n  ▸ rota: GARAJ / ARABA');
+K.start('kolay');
+K.granny.update = () => {};
+T(() => grab('bolt_cutter'), 'demir makası alındı');
+T(() => grab('car_key'), 'araba anahtarı alındı (yatak odası)');
+T(() => K.game.escapes.find((e) => e.id === 'car').steps.length === 3, 'araba 3 adımlı');
+T(() => useStation('car', 'clamp'), 'teker kelepçesi kesildi');
+T(() => useStation('car', 'key'), 'kontağa anahtar takıldı');
 T(() => {
-  walkTo(13.5, 19.2, 40);
-  K.player.yaw = Math.PI;
-  const door = K.game.findInteractable?.() || K.house.interactables.find((i) => i.type === 'maindoor');
-  K.game.interact(K.house.interactables.find((i) => i.type === 'maindoor'));
-  return K.game.unlockedLocks.size === 3;
-}, 'üç kilit açıldı');
-T(() => K.game.phase === 'escaped', 'EVİ TERK ETTİ (KAZANDI)');
+  // garaj kodu notu
+  const st = K.mansion.interactables.find((i) => i.ref?.escape === 'car' && i.ref?.step === 'pin');
+  K.game.knownCodes.set('car', '2846');
+  walkTo(st.x + 0.6, st.z + 0.6, 40);
+  K.player.yaw = Math.atan2(-(st.x - K.player.x), -(st.z - K.player.z));
+  K.game.interact(st);
+  if (!K.game.pinTarget) return false;
+  for (const d of '2846') K.game.pinPress(d);
+  return K.game.escapeDone.has('car:pin');
+}, 'garaj kodu girildi');
+T(() => K.game.phase === 'escaped' && K.game.wonBy?.id === 'car', 'ARABAYLA KAÇTI');
+
+// --- ROTA 3: HELİKOPTER ---
+console.log('\n  ▸ rota: ÇATI / HELİKOPTER');
+K.start('kolay');
+K.granny.update = () => {};
+K.player.add('roof_key'); K.player.add('rotor_pin'); K.player.add('heli_key');
+K.player.add('fuse');
+T(() => goFloor(2), 'çatı katına çıkıldı');
+T(() => useStation('heli', 'roof'), 'çatı kapısı açıldı');
+T(() => useStation('heli', 'rotor'), 'rotor pimi takıldı');
+T(() => useStation('heli', 'key'), 'helikopter çalıştırıldı');
+T(() => K.game.phase === 'escaped' && K.game.wonBy?.id === 'heli', 'HELİKOPTERLE KAÇTI');
+T(() => K.mansion.heliSpinning === true, 'helikopter rotoru dönüyor');
+
+// --- ROTA 4: BOT ---
+console.log('\n  ▸ rota: İSKELE / BOT');
+K.start('kolay');
+K.granny.update = () => {};
+T(() => grab('bolt_cutter'), 'demir makası alındı');
+T(() => grab('fuel_can'), 'yakıt bidonu alındı (garaj)');
+T(() => grab('boat_key'), 'bot anahtarı alındı (kütüphane)');
+T(() => useStation('boat', 'fuel'), 'depo dolduruldu');
+T(() => useStation('boat', 'key'), 'bot çalıştırıldı');
+T(() => useStation('boat', 'rope'), 'halat çözüldü');
+T(() => K.game.phase === 'escaped' && K.game.wonBy?.id === 'boat', 'BOTLA KAÇTI');
+
+// --- ROTA 5: RÖGAR ---
+console.log('\n  ▸ rota: RÖGAR / KANAL');
+K.start('kolay');
+K.granny.update = () => {};
+T(() => grab('wrench'), 'ingiliz anahtarı alındı (çatı katı)');
+T(() => grab('valve'), 'vana çarkı alındı (çatı katı)');
+T(() => grab('fuse'), 'sigorta alındı (çamaşır odası)');
+T(() => useStation('sewer', 'cover'), 'rögar kapağı söküldü');
+T(() => useStation('sewer', 'valve'), 'vana takıldı');
+T(() => useStation('sewer', 'power'), 'pompa çalıştırıldı');
+T(() => K.game.phase === 'escaped' && K.game.wonBy?.id === 'sewer', 'RÖGARDAN KAÇTI');
 
 console.log(`\n  Bot: ${K.game.summaryText()} oyun içi sürede kaçtı`);
 console.log(`  ${pass}/${total} kontrol geçti`);
