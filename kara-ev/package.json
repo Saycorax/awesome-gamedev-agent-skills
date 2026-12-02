@@ -1,0 +1,29 @@
+{
+  "name": "kara-ev",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "KARA EV - Granny-style co-op horror, first stage: single-player browser vertical slice",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 5173",
+    "single": "python3 scripts/bundle-single.py",
+    "test": "node tests/dom/run.cjs",
+    "test:ai": "node tests/ai.cjs",
+    "test:bot": "node tests/full-run.cjs",
+    "test:touch": "node tests/touch.cjs",
+    "test:single": "node tests/single.cjs",
+    "shots": "node tools/preview.cjs",
+    "verify": "node tests/dom/run.cjs && node tests/ai.cjs && node tests/touch.cjs && node tests/full-run.cjs && python3 scripts/bundle-single.py && node tests/single.cjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
+    "vite": "^5.4.11"
+  }
+}

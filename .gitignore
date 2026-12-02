@@ -23,3 +23,11 @@ dist/
 *.log
 .tmp/
 scratch/
+
+# KARA EV — yerel bağımlılıklar
+node_modules/
+
+# KARA EV
+kara-ev/node_modules/
+kara-ev/tools/out/
+kara-ev/dist/
