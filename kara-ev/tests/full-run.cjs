@@ -16,7 +16,7 @@ execFileSync('npx', ['esbuild', 'src/main.js', '--bundle', '--format=iife', '--t
   '--alias:three=' + path.join(ROOT, 'tests/dom/three-stub.js'), '--outfile=' + bundle, '--log-level=error'],
 { cwd: ROOT, stdio: 'inherit' });
 
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
+const html = fs.readFileSync(path.join(ROOT, 'dev.template.html'), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
 const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' });
 const { window } = dom;
 for (const k of ['document', 'navigator', 'HTMLElement', 'MouseEvent', 'KeyboardEvent', 'Event',

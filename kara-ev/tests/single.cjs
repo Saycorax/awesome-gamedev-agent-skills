@@ -16,7 +16,7 @@ if (!fs.existsSync(SINGLE)) {
 }
 
 const html = fs.readFileSync(SINGLE, 'utf8');
-const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>\s*<\/body>/);
+const scriptMatch = html.match(/<script id="karaev-game">([\s\S]*?)<\/script>/);
 if (!scriptMatch) { console.error('✗ gömülü script bulunamadı'); process.exit(1); }
 // Test: gerçek WebGL yok → oyunun renderer sınıfını stub ile değiştir.
 const { WebGLRenderer: StubRenderer } = require('./dom/three-stub.js');
@@ -28,7 +28,7 @@ js = js.replace(REAL_RE, 'new window.__StubRenderer({canvas:');
 if (!js.includes('__StubRenderer({canvas:')) { console.error('✗ replace failed'); process.exit(1); }
 // three'nin sahne sınıfları stub içinde yeniden dışa aktarılıyor; oyun bunları kullanmıyor.
 
-const htmlNoJs = html.replace(/<script>[\s\S]*?<\/script>\s*<\/body>/, '</body>');
+const htmlNoJs = html.replace(/<script id="karaev-game">[\s\S]*?<\/script>/, '');
 
 const dom = new JSDOM(htmlNoJs, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'http://localhost/' });
 const { window } = dom;

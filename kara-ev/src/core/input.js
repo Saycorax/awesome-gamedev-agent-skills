@@ -28,6 +28,9 @@ export class Input {
 
     this.buttons = new Map();   // id -> { el, held }
     this.pressed = new Set();
+    this.dragLook = false;      // fare kilidi yoksa: basılı tutup sürükleyerek bak
+    this.dragging = false;
+    this.lastMouse = { x: 0, y: 0 };
     this._bind();
   }
 
@@ -42,17 +45,44 @@ export class Input {
     window.addEventListener('blur', () => { this.keys.clear(); this.buttons.forEach((b) => { b.held = false; }); });
 
     document.addEventListener('mousemove', (e) => {
-      if (!this.locked || !this.enabled) return;
-      this.yaw -= e.movementX * this.sensitivity;
-      this.pitch = clamp(this.pitch - e.movementY * this.sensitivity, -1.45, 1.45);
+      if (!this.enabled) return;
+      if (this.locked) {
+        this.yaw -= e.movementX * this.sensitivity;
+        this.pitch = clamp(this.pitch - e.movementY * this.sensitivity, -1.45, 1.45);
+      } else if (this.dragLook && this.dragging) {
+        // Yedek mod: sol tuş basılıyken sürükle
+        const dx = e.clientX - this.lastMouse.x;
+        const dy = e.clientY - this.lastMouse.y;
+        this.lastMouse = { x: e.clientX, y: e.clientY };
+        this.yaw -= dx * this.sensitivity * 1.6;
+        this.pitch = clamp(this.pitch - dy * this.sensitivity * 1.6, -1.45, 1.45);
+      }
     });
+    this.canvas.addEventListener('mousedown', (e) => {
+      if (!this.enabled || this.isTouch || this.locked) return;
+      if (e.button === 0) {
+        this.dragging = true;
+        this.lastMouse = { x: e.clientX, y: e.clientY };
+      }
+    });
+    document.addEventListener('mouseup', () => { this.dragging = false; });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.canvas;
+      if (this.locked) this.dragLook = false;
+    });
+    // Kilit hatası → sürükle-bak
+    document.addEventListener('pointerlockerror', () => {
+      this.dragLook = true;
+      this.onLockError?.();
     });
 
     this.canvas.addEventListener('click', () => {
       if (!this.enabled || this.isTouch) return;
-      if (!this.locked) this.canvas.requestPointerLock?.();
+      try {
+        // iframe içinde pointer lock reddedilebilir; oyun yine de çalışsın.
+        const p = this.canvas.requestPointerLock?.();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch { /* yok say */ }
     });
 
     // Mobil: sağ yarıda sürükleyerek bak
@@ -220,7 +250,21 @@ export class Input {
   }
 
   lockPointer() {
-    if (!this.isTouch) this.canvas.requestPointerLock?.();
+    if (this.isTouch) return;
+    try {
+      const p = this.canvas.requestPointerLock?.();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { this.dragLook = true; this.onLockError?.(); });
+      }
+      // Kilit 300 ms içinde gelmezse yedek moda geç.
+      clearTimeout(this._lockTimer);
+      this._lockTimer = setTimeout(() => {
+        if (!this.locked) { this.dragLook = true; this.onLockError?.(); }
+      }, 350);
+    } catch {
+      this.dragLook = true;
+      this.onLockError?.();
+    }
   }
 
   unlockPointer() {

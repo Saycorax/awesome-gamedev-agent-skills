@@ -8,7 +8,7 @@ const ROOT=path.resolve(__dirname,'..');
 const tmp=fs.mkdtempSync(path.join(require('os').tmpdir(),'karaev-ai-'));
 const bundle=path.join(tmp,'b.js');
 execFileSync('npx',['esbuild','src/main.js','--bundle','--format=iife','--target=es2020','--alias:three='+path.join(ROOT,'tests/dom/three-stub.js'),'--outfile='+bundle,'--log-level=error'],{cwd:ROOT,stdio:'inherit'});
-const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
+const html=fs.readFileSync(path.join(ROOT,'dev.template.html'),'utf8').replace(/<script[\s\S]*?<\/script>/g,'');
 const dom=new JSDOM(html,{runScripts:'outside-only',pretendToBeVisual:true,url:'http://localhost/'});
 const {window}=dom;
 for(const k of ['document','navigator','HTMLElement','MouseEvent','KeyboardEvent','Event','localStorage','getComputedStyle','Image']) if(window[k]!==undefined) globalThis[k]=window[k];

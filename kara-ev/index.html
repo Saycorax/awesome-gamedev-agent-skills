@@ -4,148 +4,31 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#0a0a0c" />
-<title>KARA EV — 4 Kişilik Korku</title>
-<link rel="stylesheet" href="./src/ui/style.css" />
+<title>KARA EV — 4 Kişilik Korku Oyunu</title>
+<link rel="preload" href="./KARA-EV.html" as="document" />
+<style>
+  html, body { margin: 0; height: 100%; background: #08080a; overflow: hidden; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+  .noscript { color: #e8e2d4; font: 16px sans-serif; padding: 32px; }
+  noscript { display: none; }
+</style>
 </head>
 <body>
-  <div id="app">
-    <canvas id="scene"></canvas>
-
-    <!-- ================= HUD ================= -->
-    <div id="hud" class="hidden">
-      <div id="vignette"></div>
-      <div id="fear"></div>
-      <div id="flash"></div>
-
-      <header id="topBar">
-        <div id="topLeft">
-          <div id="roomName">Giriş Salonu</div>
-          <div id="objective">
-            <span id="objectiveArrow">▲</span>
-            <span id="objectiveText">Anahtarları bul</span>
-          </div>
-        </div>
-        <div id="topRight">
-          <div id="lives"></div>
-          <div id="timer">0:00</div>
-        </div>
-      </header>
-
-      <div id="lockIcons"></div>
-
-      <div id="crosshair"></div>
-      <div id="prompt" class="hidden"></div>
-      <div id="toast"></div>
-
-      <div id="staminaWrap" class="hidden"><div id="staminaFill"></div></div>
-
-      <footer id="bottomBar">
-        <div id="inventory"></div>
-      </footer>
-
-      <div id="hideNote" class="hidden">
-        <div class="hideTitle">NEFESİNİ TUT</div>
-        <div class="hideBarWrap"><div id="hideBreath"></div></div>
-        <div class="hideHint">SHIFT basılı tut · E ile çık</div>
-      </div>
-
-      <!-- ============ MOBİL KONTROLLER ============ -->
-      <div id="touchControls" class="hidden">
-        <div id="joyZone"><div id="joyKnob"></div></div>
-        <button id="btnInteract" class="touchBtn big">E</button>
-        <button id="btnLight" class="touchBtn small light">🔦</button>
-        <button id="btnCrouch" class="touchBtn small crouch">▼</button>
-        <button id="btnSprint" class="touchBtn small sprint">⚡</button>
-        <button id="btnPause" class="pauseBtn">II</button>
-      </div>
-    </div>
-
-    <!-- ============ YAKALANDI ============ -->
-    <div id="caughtOverlay" class="hidden">
-      <div class="caughtFace">☠</div>
-      <div class="caughtText">YAKALANDIN</div>
-    </div>
-
-    <!-- ============ NOT ============ -->
-    <div id="noteOverlay" class="hidden">
-      <div class="noteCard">
-        <div class="notePin"></div>
-        <p id="noteText"></p>
-        <button id="noteClose">KAPAT (E)</button>
-      </div>
-    </div>
-
-    <!-- ============ MENÜ ============ -->
-    <div id="menu">
-      <div class="menuInner">
-        <div class="logo">
-          <h1>KARA<span>EV</span></h1>
-          <div class="tagline">EVİN SAHİBİ UYANDI</div>
-        </div>
-
-        <p class="lore">
-          Üç kilit, üç anahtar. Evin sahibi koridorda geziyor.
-          Duyarsa gelir. Görürse koşar.
-        </p>
-
-        <div class="difficulty">
-          <div class="diffLabel">ZORLUK</div>
-          <div class="diffRow" id="diffRow">
-            <button class="diffBtn" data-diff="kolay">KOLAY</button>
-            <button class="diffBtn selected" data-diff="normal">NORMAL</button>
-            <button class="diffBtn" data-diff="korku">KORKU</button>
-          </div>
-        </div>
-
-        <button id="playBtn" class="primary">OYNA</button>
-        <div id="menuBest"></div>
-
-        <div class="controls">
-          <div class="ctrlCol">
-            <div class="ctrlTitle">BİLGİSAYAR</div>
-            <div><b>WASD</b> yürü</div>
-            <div><b>Fare</b> bak</div>
-            <div><b>SHIFT</b> koş</div>
-            <div><b>CTRL / C</b> eğil</div>
-            <div><b>E</b> etkileşim</div>
-            <div><b>F</b> el feneri</div>
-            <div><b>ESC</b> duraklat</div>
-          </div>
-          <div class="ctrlCol">
-            <div class="ctrlTitle">TELEFON</div>
-            <div>Sol altta <b>joystick</b></div>
-            <div>Sağ yarıda <b>sürükle</b>: bak</div>
-            <div><b>E</b> etkileşim</div>
-            <div><b>⚡</b> koş · <b>▼</b> eğil</div>
-            <div><b>🔦</b> el feneri</div>
-          </div>
-        </div>
-        <div class="footnote">Aşama 1 · Tek oyunculu · Ses açık oyna 🎧</div>
-      </div>
-    </div>
-
-    <!-- ============ DURAKLAT ============ -->
-    <div id="pause" class="hidden">
-      <div class="pauseCard">
-        <h2>DURAKLATILDI</h2>
-        <button id="resumeBtn" class="primary">DEVAM ET</button>
-        <button id="restartBtn" class="secondary">YENİDEN BAŞLA</button>
-        <button id="menuBtn" class="secondary">ANA MENÜ</button>
-        <div class="pauseHint">Ses: M · Fareyi serbest bırakmak için ESC</div>
-      </div>
-    </div>
-
-    <!-- ============ SONUÇ ============ -->
-    <div id="endScreen" class="hidden">
-      <div class="endCard">
-        <h2 id="endTitle">KAÇTIN</h2>
-        <p id="endText"></p>
-        <button id="againBtn" class="primary">TEKRAR OYNA</button>
-        <button id="endMenuBtn" class="secondary">ANA MENÜ</button>
-      </div>
-    </div>
-  </div>
-
-  <script type="module" src="./src/main.js"></script>
+  <iframe id="game" src="./KARA-EV.html" title="KARA EV" allow="fullscreen; autoplay; pointer-lock" allowfullscreen></iframe>
+  <script>
+    // Önbellek güvenliği: oyun bir kez yüklenemezse yeniden dene.
+    var f = document.getElementById('game');
+    var tries = 0;
+    f.addEventListener('load', function () { tries = 0; });
+    setInterval(function () {
+      try {
+        var d = f.contentDocument;
+        if (!d || !d.body) return;
+        if (d.body.childElementCount === 0 && tries < 3) {
+          tries++; f.src = './KARA-EV.html?r=' + Date.now();
+        }
+      } catch (e) { /* cross-origin değil ama yine de güvenli */ }
+    }, 2000);
+  </script>
 </body>
 </html>

@@ -22,7 +22,8 @@ execFileSync('npx', [
   '--outfile=' + bundle, '--log-level=error',
 ], { cwd: ROOT, stdio: 'inherit' });
 
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+// HTML iskeleti dev.template.html'den (gömülü script yok)
+const html = fs.readFileSync(path.join(ROOT, 'dev.template.html'), 'utf8');
 const js = fs.readFileSync(bundle, 'utf8');
 const htmlNoJs = html.replace(/<script[\s\S]*?<\/script>/g, '');
 

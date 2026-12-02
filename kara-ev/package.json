@@ -15,7 +15,8 @@
     "test:touch": "node tests/touch.cjs",
     "test:single": "node tests/single.cjs",
     "shots": "node tools/preview.cjs",
-    "verify": "node tests/dom/run.cjs && node tests/ai.cjs && node tests/touch.cjs && node tests/full-run.cjs && python3 scripts/bundle-single.py && node tests/single.cjs"
+    "verify": "node tests/dom/run.cjs && node tests/ai.cjs && node tests/touch.cjs && node tests/full-run.cjs && python3 scripts/build-dev.py && python3 scripts/bundle-single.py && node tests/standalone.cjs && node tests/single.cjs",
+    "devhtml": "python3 scripts/build-dev.py"
   },
   "dependencies": {
     "three": "0.170.0"

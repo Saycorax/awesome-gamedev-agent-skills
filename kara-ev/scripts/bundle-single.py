@@ -39,15 +39,19 @@ def main():
     print("• CSS gömülüyor…")
     css = (ROOT / "src/ui/style.css").read_text()
 
-    html = (ROOT / "index.html").read_text()
+    html = (ROOT / "dev.template.html").read_text()
     html = re.sub(
         r'\s*<link rel="stylesheet" href="[^"]*style\.css"\s*/?>',
         lambda _m: "\n<style>\n" + css + "\n</style>",
         html,
     )
+    # Oyun script'ini işaretlerin arasına yerleştir (import map/modül yok).
+    block = '<script id="karaev-game">\n' + js + '\n</script>'
+    if '<!-- KARA-EV-SCRIPT:BEGIN -->' not in html:
+        sys.exit("dev.template.html içinde KARA-EV-SCRIPT işaretleri yok")
     html = re.sub(
-        r'\s*<script type="module" src="[^"]*main\.js"></script>',
-        lambda _m: "\n<script>\n" + js + "\n</script>",
+        r'<!-- KARA-EV-SCRIPT:BEGIN -->[\s\S]*?<!-- KARA-EV-SCRIPT:END -->',
+        lambda _m: '<!-- KARA-EV-SCRIPT:BEGIN -->\n' + block + '\n<!-- KARA-EV-SCRIPT:END -->',
         html,
     )
 

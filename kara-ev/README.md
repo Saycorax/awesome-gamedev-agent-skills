@@ -64,8 +64,10 @@
 
 ```
 kara-ev/
-├── KARA-EV.html          ← TEK DOSYA SÜRÜM (oynanabilir çıktı)
-├── index.html            ← geliştirme sürümü (vite ile)
+├── index.html            ← AÇILACAK SAYFA: oyunu tam ekran gösteren kabuk
+├── KARA-EV.html          ← TEK DOSYA OYUN (kurulum/internet gerekmez)
+├── dev.html              ← aynı oyun, gömülü test sürümü (derlenmiş)
+├── dev.template.html     ← dev.html'in iskeleti
 ├── src/
 │   ├── main.js           sahne + döngü + bağlantılar
 │   ├── core/
@@ -94,11 +96,17 @@ kara-ev/
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm run single     # KARA-EV.html üret
-npm run verify     # tüm testler + tek dosya derleme
-npm run shots      # tools/out/ altına 14 önizleme görüntüsü
+npm run single     # KARA-EV.html üret (TEK dosya sürümü)
+npm run devhtml    # dev.html derle (gömülü, test için)
+npm run verify     # tüm testler + iki sürümü de derle
+npm run shots      # tools/out/ altına önizleme görüntüleri
+npm run dev        # (isteğe bağlı) vite ile modül geliştirme
 ```
+
+> **Neden tek dosya?** Tarayıcının `import`/import-map/modül yüklemesi
+> yapmasına hiç gerek yok. Oyun tek bir klasik script olarak gömülü.
+> Böylece dosyayı çift tıklamak, sunucudan açmak veya iframe içinde
+> göstermek fark etmez: her yerde çalışır.
 
 ### Testler
 | Komut | Ne yapar | Sonuç |
@@ -108,6 +116,8 @@ npm run shots      # tools/out/ altına 14 önizleme görüntüsü
 | `npm run test:touch` | Mobil joystick + bakış | 7/7 |
 | `npm run test:bot` | Bot baştan sona kaçış | 11/11 |
 | `npm run test:single` | Tek dosya sürümü | 7/7 |
+| `node tests/iframe.cjs` | Canlı önizleme (iframe + kilit reddi) | 7/7 |
+| `node tests/standalone.cjs` | dev.html + KARA-EV.html beraber | 16/16 |
 
 ## Sıradaki aşamalar
 

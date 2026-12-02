@@ -61,6 +61,16 @@ const audio = new AudioFx();
 const hud = new Hud({ isTouch });
 hud.setupTouch(input);
 
+// Fare kilidi alınamazsa (iframe/izin): sürükleyerek bak moduna geç ve uyar.
+let lockWarned = false;
+input.onLockError = () => {
+  if (lockWarned) return;
+  lockWarned = true;
+  setTimeout(() => {
+    if (!menuOpen) hud.toast('Fare kilidi yok — bakmak için fareyle sürükle', 4200);
+  }, 700);
+};
+
 let player = null;
 let granny = null;
 let game = null;
@@ -212,11 +222,13 @@ addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('pointerlockchange', () => {
-  if (!document.pointerLockElement && !isTouch && !menuOpen && !paused
-    && !hud.noteOpen && game && game.phase === PHASE.PLAYING) {
-    // oyuncu ESC'ye bastı veya odağı kaybetti
-    pauseGame();
-  }
+  // Pointer lock tarayıcı tarafından reddedildiyse (iframe, izin vb.) oyunu
+  // duraklatma: klavye + sürükleme ile oynanabilsin.
+  if (document.pointerLockElement) return;
+  if (isTouch || menuOpen || paused || hud.noteOpen) return;
+  if (!game || game.phase !== PHASE.PLAYING) return;
+  if (game.__lockAvailable === false) return;
+  pauseGame();
 });
 window.addEventListener('blur', () => {
   if (!menuOpen && !paused && game?.phase === PHASE.PLAYING) pauseGame();
@@ -381,6 +393,8 @@ camera.rotation.y = 0;
 requestAnimationFrame(loop);
 
 // Test / hata ayıklama için dışa aç
+window.dispatchEvent(new Event('karaev:ready'));
+
 window.KARA_EV = {
   get game() { return game; },
   get player() { return player; },
