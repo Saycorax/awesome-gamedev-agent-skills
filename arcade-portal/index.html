@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ArcadeBox — Özel Oyun Portalı</title>
+  <link rel="stylesheet" href="style.css?v=4" />
+</head>
+<body>
+  <!-- PIN / KİLİT EKRANI -->
+  <div id="lock-screen" class="lock-screen">
+    <div class="lock-card">
+      <div class="lock-logo">🎮</div>
+      <h1>ArcadeBox</h1>
+      <p class="lock-subtitle">Özel oyun alanına girmek için erişim kodunu girin</p>
+
+      <div class="pin-dots" id="pin-dots">
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+      <div id="pin-error" class="pin-error"></div>
+
+      <div class="keypad" id="keypad">
+        <button class="key" data-key="1">1</button>
+        <button class="key" data-key="2">2</button>
+        <button class="key" data-key="3">3</button>
+        <button class="key" data-key="4">4</button>
+        <button class="key" data-key="5">5</button>
+        <button class="key" data-key="6">6</button>
+        <button class="key" data-key="7">7</button>
+        <button class="key" data-key="8">8</button>
+        <button class="key" data-key="9">9</button>
+        <button class="key key-action" data-key="clear">C</button>
+        <button class="key" data-key="0">0</button>
+        <button class="key key-action" data-key="back">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANA PORTAL -->
+  <div id="portal" class="portal hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">🕹️</span>
+        <div>
+          <h2>ArcadeBox</h2>
+          <span class="brand-sub">Akıllı Tahta &amp; Dokunmatik Uyumlu</span>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <input type="text" id="search-input" placeholder="Oyun ara..." autocomplete="off" />
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-sound" class="icon-btn" title="Ses Aç/Kapat">🔊 Ses</button>
+        <button id="btn-fullscreen" class="icon-btn" title="Tam Ekran">⛶ Tam Ekran</button>
+        <button id="btn-settings" class="icon-btn" title="Kod Ayarları">⚙️ Kod</button>
+        <button id="btn-lock" class="icon-btn danger" title="Kilitle">🔒 Kilitle</button>
+      </div>
+    </header>
+
+    <nav class="categories" id="categories">
+      <button class="cat-btn active" data-cat="all">Tümü</button>
+      <button class="cat-btn" data-cat="2p">👥 2 Kişilik</button>
+      <button class="cat-btn" data-cat="classic">🕹️ Klasikler</button>
+      <button class="cat-btn" data-cat="puzzle">🧩 Bulmaca</button>
+      <button class="cat-btn" data-cat="reflex">⚡ Refleks</button>
+    </nav>
+
+    <main class="games-grid" id="games-grid"></main>
+  </div>
+
+  <!-- OYUN EKRANI -->
+  <div id="game-overlay" class="game-overlay hidden">
+    <div class="game-header">
+      <button id="btn-back" class="game-nav-btn">← Oyunlara Dön</button>
+      <div class="game-title-wrap">
+        <h3 id="active-game-title">Oyun</h3>
+        <span id="active-game-hint" class="game-hint"></span>
+      </div>
+      <div class="game-stats">
+        <span id="hud-score" class="hud-pill">Skor: 0</span>
+        <span id="hud-best" class="hud-pill best">Rekor: 0</span>
+        <button id="btn-restart" class="game-nav-btn primary">↻ Yeniden</button>
+      </div>
+    </div>
+    <div id="game-stage" class="game-stage"></div>
+  </div>
+
+  <!-- AYARLAR (KOD DEĞİŞTİRME) MODALI -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>🔒 Erişim Kodunu Değiştir</h3>
+      <p>4 haneli yeni bir giriş kodu belirleyin:</p>
+      <input type="password" id="new-pin-input" maxlength="4" inputmode="numeric" placeholder="Yeni 4 haneli kod" />
+      <div id="settings-msg" class="settings-msg"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-settings" class="game-nav-btn">İptal</button>
+        <button id="btn-save-pin" class="game-nav-btn primary">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="fx.js?v=4"></script>
+  <script src="games.js?v=4"></script>
+  <script src="games-extra.js?v=4"></script>
+  <script src="app.js?v=4"></script>
+</body>
+</html>
